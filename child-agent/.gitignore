@@ -1,0 +1,14 @@
+@'
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.vscode/
+*.db
+*.db-wal
+*.db-shm
+*.dpapi
+*.log
+.env
+'@ | Set-Content -Path .gitignore -Encoding UTF8
+*.dll
