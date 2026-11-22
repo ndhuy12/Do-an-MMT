@@ -1,9 +1,0 @@
-@echo off
-REM Chay bang quyen Administrator (Run as Administrator)
-echo [1/3] Cai dat Windows Service (LocalSystem)...
-.venv\Scripts\python.exe -m ogk_infra.windows_service --startup auto install
-echo [2/3] Cau hinh SCM Recovery (tu khoi dong lai sau 5s neu bi kill)...
-sc failure OGKAgentService reset= 86400 actions= restart/5000/restart/5000/restart/10000
-echo [3/3] Khoi dong Service...
-.venv\Scripts\python.exe -m ogk_infra.windows_service start
-pause
