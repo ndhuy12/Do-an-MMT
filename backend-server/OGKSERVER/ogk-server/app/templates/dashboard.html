@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Trang chủ{% endblock %}
+{% block content %}
+<div class="mb-5">
+  <h1 class="text-2xl font-bold">Xin chào 👋</h1>
+  <p class="text-slate-600 text-sm">Chọn một bé để xem và chỉnh quy tắc dùng máy.</p>
+</div>
+
+{% if reqs %}
+<section class="mb-5 bg-amber-50 border border-amber-200 rounded-2xl p-4">
+  <h2 class="font-semibold mb-2">🙋 Có {{ reqs|length }} yêu cầu đang chờ bạn quyết định</h2>
+  {% for r in reqs %}
+  <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-amber-100 first:border-0">
+    <span><b>{{ child_names[r.child_id] }}</b> muốn dùng thêm <b>{{ r.minutes }} phút</b>{% if r.reason %} — “{{ r.reason }}”{% endif %}</span>
+    {% if user.role != 'child_view' %}
+    <form method="post" action="/requests/{{ r.id }}/decision" class="flex gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <button name="decision" value="approve" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-sm">Đồng ý</button>
+      <button name="decision" value="deny" class="bg-white border border-slate-300 px-3 py-1.5 rounded-lg text-sm">Từ chối</button>
+    </form>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {% for c in children %}
+  {% set devs = by_child[c.id] %}
+  {% set n_online = devs | selectattr('id', 'in', online_ids) | list | length %}
+  <a href="/children/{{ c.id }}" class="group block bg-white rounded-2xl border border-slate-200 shadow-sm p-5 hover:shadow-md hover:border-brand-500 transition">
+    <div class="flex items-center gap-3">
+      <div class="w-12 h-12 rounded-full bg-brand-100 text-brand-700 grid place-items-center text-xl font-bold">{{ c.name[:1]|upper }}</div>
+      <div>
+        <div class="text-lg font-semibold group-hover:text-brand-700">{{ c.name }}</div>
+        <div class="text-sm text-slate-500">
+          {% if devs|length == 0 %}Chưa kết nối máy nào
+          {% elif n_online %}<span class="text-emerald-600">● {{ n_online }}/{{ devs|length }} máy đang bật</span>
+          {% else %}{{ devs|length }} máy · đang tắt hoặc mất mạng{% endif %}
+        </div>
+      </div>
+    </div>
+    {% if devs %}
+    <div class="mt-4 text-sm text-slate-600">Hôm nay đã dùng:
+      <b>{{ (devs | map(attribute='used_sec_today') | max) // 60 }} phút</b></div>
+    {% endif %}
+  </a>
+  {% else %}
+  <div class="sm:col-span-2 lg:col-span-3 bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+    <div class="text-4xl mb-2">🧒</div>
+    <p class="font-medium">Bạn chưa thêm bé nào</p>
+    <p class="text-sm text-slate-500">Nhập tên bé ở ô bên dưới để bắt đầu.</p>
+  </div>
+  {% endfor %}
+</section>
+
+{% if user.role != 'child_view' %}
+<form method="post" action="/children" class="mt-6 bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row gap-2">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <input name="name" required maxlength="80" placeholder="Tên của bé, ví dụ: Bé Na" class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 ring-brand-500">
+  <button class="bg-brand-600 hover:bg-brand-700 text-white rounded-xl px-5 py-2.5 font-medium">+ Thêm bé</button>
+</form>
+{% endif %}
+{% endblock %}

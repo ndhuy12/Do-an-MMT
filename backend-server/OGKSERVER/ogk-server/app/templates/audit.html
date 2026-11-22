@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Nhật ký thay đổi{% endblock %}
+{% block content %}
+<a href="/children/{{ child.id }}#tong-quan" class="text-brand-700 text-sm">← Quay lại hồ sơ của {{ child.name }}</a>
+<div class="mt-2 mb-5">
+  <h1 class="text-2xl font-bold">Chuyện gì đã xảy ra với {{ child.name }}?</h1>
+  <p class="text-slate-600 text-sm mt-1">Mọi thay đổi về quy tắc, lệnh khóa máy hay xin thêm giờ đều được ghi lại ở đây để cả nhà cùng biết. Nhật ký được giữ {{ config.RETENTION_DAYS }} ngày.</p>
+</div>
+
+{% for g in groups %}
+<h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mt-6 mb-2">{{ g.label }}</h2>
+<ul class="bg-white rounded-2xl shadow-sm border border-slate-200 divide-y divide-slate-100">
+  {% for it in g['items'] %}
+  <li class="p-4 flex gap-3">
+    <div class="w-9 h-9 shrink-0 rounded-full grid place-items-center text-lg
+      {{ {'good':'bg-emerald-50','warn':'bg-amber-50','danger':'bg-rose-50'}.get(it.tone, 'bg-slate-100') }}">{{ it.icon }}</div>
+    <div class="min-w-0 flex-1">
+      <p class="text-[15px] leading-snug">{{ it.text }}</p>
+      {% if it.details %}
+      <ul class="mt-2 space-y-1 text-sm text-slate-600 list-disc pl-5">
+        {% for line in it.details %}<li>{{ line }}</li>{% endfor %}
+      </ul>{% endif %}
+      <details class="mt-1 text-xs text-slate-400">
+        <summary class="cursor-pointer select-none">Chi tiết kỹ thuật</summary>
+        <div class="mt-1">Mã hành động: {{ it.code }} · Địa chỉ IP: {{ it.ip or '—' }}</div>
+      </details>
+    </div>
+    <time class="text-xs text-slate-400 whitespace-nowrap">{{ it.time }}</time>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
+  Chưa có gì để hiển thị. Khi có thay đổi đầu tiên, nó sẽ xuất hiện ở đây.
+</div>
+{% endfor %}
+{% endblock %}

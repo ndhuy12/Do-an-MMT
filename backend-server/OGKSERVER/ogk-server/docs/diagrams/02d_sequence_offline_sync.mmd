@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  participant C as Counter / DNS Proxy
+  participant Q as SQLite hàng đợi (mã hóa)
+  participant A as Agent Sync
+  participant S as OGK-Server
+  Note over A,S: MẤT MẠNG
+  A-xS: heartbeat thất bại (timeout)
+  A->>A: Chuyển OFFLINE · dùng chính sách cache · tiếp tục đếm giờ bằng monotonic clock
+  loop mỗi sự kiện
+    C->>Q: INSERT event {ts, type, subject, duration_sec,<br/>policy_id, idempotency_key = UUID}
+  end
+  Note over A,S: CÓ MẠNG LẠI
+  A->>S: POST /api/v1/events {batch_id, events[≤500]}
+  Note over S: INSERT ... ON CONFLICT(device_id, idempotency_key) DO NOTHING
+  alt rớt mạng giữa chừng
+    A-xS: không nhận được phản hồi
+    A->>S: gửi lại CÙNG lô (cùng idempotency_key)
+    S-->>A: {accepted: 0, duplicates: n} (không cộng trùng)
+  else thành công
+    S-->>A: {accepted: n, duplicates: 0}
+  end
+  A->>Q: Xóa các sự kiện đã xác nhận
+  A->>S: POST /heartbeat (đồng bộ lại policy_version, đối chiếu giờ)
