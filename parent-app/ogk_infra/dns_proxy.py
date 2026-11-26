@@ -224,10 +224,11 @@ class LocalDNSProxy:
         self.get_runtime_state_fn = get_runtime_state_fn or (lambda: (0, 0, True))
         self.on_event_fn = on_event_fn
         self._sock: socket.socket | None = None
+        self._sock6: socket.socket | None = None
         self._running = False
         self._thread: threading.Thread | None = None
+        self._thread6: threading.Thread | None = None
         self.latencies_ms: list[float] = []
-
     @property
     def actual_port(self) -> int:
         if self._sock:
@@ -241,32 +242,54 @@ class LocalDNSProxy:
         self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._sock.bind(self.bind_addr)
         self._sock.settimeout(0.5)
+
+        if self.bind_addr[0] in ("127.0.0.1", "0.0.0.0"):
+            try:
+                sock6 = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM)
+                sock6.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                sock6.bind(("::1", self.actual_port))
+                sock6.settimeout(0.5)
+                self._sock6 = sock6
+            except OSError:
+                self._sock6 = None
+
         self._running = True
-        self._thread = threading.Thread(target=self._serve_loop, name="OGK-DNSProxy", daemon=True)
+        self._thread = threading.Thread(
+            target=self._serve_loop, args=(self._sock,), name="OGK-DNSProxy-v4", daemon=True
+        )
         self._thread.start()
+
+        if self._sock6 is not None:
+            self._thread6 = threading.Thread(
+                target=self._serve_loop, args=(self._sock6,), name="OGK-DNSProxy-v6", daemon=True
+            )
+            self._thread6.start()
 
     def stop(self) -> None:
         self._running = False
-        if self._sock:
-            try:
-                self._sock.close()
-            except OSError:
-                pass
-            self._sock = None
-        if self._thread and self._thread.is_alive():
-            self._thread.join(timeout=2.0)
+        for s in (self._sock, self._sock6):
+            if s:
+                try:
+                    s.close()
+                except OSError:
+                    pass
+        self._sock = None
+        self._sock6 = None
+        for t in (self._thread, self._thread6):
+            if t and t.is_alive():
+                t.join(timeout=2.0)
+        self._thread = None
+        self._thread6 = None
 
-    def _serve_loop(self) -> None:
-        while self._running and self._sock is not None:
+    def _serve_loop(self, sock: socket.socket | None = None) -> None:
+        target_sock = sock or self._sock
+        while self._running and target_sock is not None:
             try:
-                data, client_addr = self._sock.recvfrom(4096)
+                data, client_addr = target_sock.recvfrom(4096)
             except socket.timeout:
                 continue
             except OSError:
                 break
-            threading.Thread(
-                target=self._handle_packet, args=(data, client_addr), daemon=True
-            ).start()
 
     def _forward_upstream(self, data: bytes) -> bytes:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as up:

@@ -1,14 +1,20 @@
-"""Module khóa cấu hình DNS trên Windows (Mục M3 - Chống vượt rào đổi DNS sang 8.8.8.8).
-Yêu cầu chạy dưới quyền Administrator hoặc LocalSystem (Windows Service).
-"""
 from __future__ import annotations
 
 import os
 import subprocess
 
+if os.name == "nt":
+    import winreg
+
+
+_DOH_POLICY_KEYS = [
+    r"SOFTWARE\Policies\Google\Chrome",
+    r"SOFTWARE\Policies\Microsoft\Edge",
+    r"SOFTWARE\Policies\BraveSoftware\Brave",
+]
+
 
 def list_active_windows_interfaces() -> list[str]:
-    """Liệt kê tên các card mạng đang ở trạng thái Connected trên Windows."""
     if os.name != "nt":
         return []
     try:
@@ -19,56 +25,95 @@ def list_active_windows_interfaces() -> list[str]:
         names: list[str] = []
         for line in res.stdout.splitlines():
             if "Connected" in line:
-                parts = line.split()
-                if len(parts) >= 4:
-                    names.append(" ".join(parts[3:]))
+                parts = line.split(None, 3)
+                if len(parts) == 4:
+                    names.append(parts[3].strip())
         return names
     except Exception:
         return []
 
 
+def flush_dns_cache() -> None:
+    if os.name != "nt":
+        return
+    try:
+        subprocess.run(
+            ["ipconfig", "/flushdns"],
+            capture_output=True, text=True, timeout=5, check=False,
+        )
+    except Exception:
+        pass
+
+
+def disable_browser_doh() -> None:
+    """Tắt DNS-over-HTTPS (Secure DNS) trên Chrome, Edge, Brave bằng Group Policy Registry."""
+    if os.name != "nt":
+        return
+    for subkey in _DOH_POLICY_KEYS:
+        try:
+            with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, subkey) as key:
+                winreg.SetValueEx(key, "DnsOverHttpsMode", 0, winreg.REG_SZ, "off")
+        except Exception:
+            pass
+
+
+def restore_browser_doh() -> None:
+    """Gỡ cấu hình ép tắt DoH khi dừng dịch vụ."""
+    if os.name != "nt":
+        return
+    for subkey in _DOH_POLICY_KEYS:
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, subkey, 0, winreg.KEY_SET_VALUE) as key:
+                winreg.DeleteValue(key, "DnsOverHttpsMode")
+        except Exception:
+            pass
+
+
 def lock_dns_to_localhost(interface_name: str | None = None) -> list[str]:
-    """Ép DNS của card mạng đang kết nối (hoặc interface_name) trỏ về 127.0.0.1.
-    Trả về danh sách các interface đã áp dụng thành công.
-    """
     if os.name != "nt":
         return []
     targets = [interface_name] if interface_name else list_active_windows_interfaces()
     applied: list[str] = []
     for iface in targets:
         try:
+            ps_cmd = (
+                f"Set-DnsClientServerAddress -InterfaceAlias '{iface.replace(chr(39), chr(39)*2)}' "
+                f"-ServerAddresses @('127.0.0.1', '::1')"
+            )
             r = subprocess.run(
-                ["netsh", "interface", "ip", "set", "dns", f"name={iface}", "static", "127.0.0.1"],
-                capture_output=True, text=True, timeout=5, check=False,
+                ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps_cmd],
+                capture_output=True, text=True, timeout=8, check=False,
             )
             if r.returncode == 0:
                 applied.append(iface)
         except Exception:
-            continue
+            pass
     return applied
 
 
 def restore_dns_dhcp(interface_name: str | None = None) -> list[str]:
-    """Khôi phục cấu hình DNS về tự động (DHCP) khi dừng Service hoặc gỡ cài đặt."""
     if os.name != "nt":
         return []
     targets = [interface_name] if interface_name else list_active_windows_interfaces()
     restored: list[str] = []
     for iface in targets:
         try:
+            ps_cmd = (
+                f"Set-DnsClientServerAddress -InterfaceAlias '{iface.replace(chr(39), chr(39)*2)}' "
+                f"-ResetServerAddresses"
+            )
             r = subprocess.run(
-                ["netsh", "interface", "ip", "set", "dns", f"name={iface}", "dhcp"],
-                capture_output=True, text=True, timeout=5, check=False,
+                ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps_cmd],
+                capture_output=True, text=True, timeout=8, check=False,
             )
             if r.returncode == 0:
                 restored.append(iface)
         except Exception:
-            continue
+            pass
     return restored
 
 
-def install_dot_firewall_block() -> bool:
-    """Chặn cổng TCP 853 (DNS-over-TLS / DoT) ra ngoài bằng Windows Firewall (Mục M3)."""
+def block_dot_firewall() -> bool:
     if os.name != "nt":
         return False
     try:
@@ -85,8 +130,7 @@ def install_dot_firewall_block() -> bool:
         return False
 
 
-def remove_dot_firewall_block() -> bool:
-    """Gỡ rule chặn DoT 853 khỏi Windows Firewall."""
+def unblock_dot_firewall() -> bool:
     if os.name != "nt":
         return False
     try:

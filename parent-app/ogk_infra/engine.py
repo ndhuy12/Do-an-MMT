@@ -14,6 +14,14 @@ Cách TV3 tích hợp vào Agent tổng chỉ tốn 5 dòng code:
 """
 from __future__ import annotations
 
+from .dns_lock import (
+    disable_browser_doh,
+    flush_dns_cache,
+    lock_dns_to_localhost,
+    restore_browser_doh,
+    restore_dns_dhcp,
+)
+
 import threading
 import time
 import uuid
@@ -76,8 +84,10 @@ class InfraEngine:
         self._dns_lock_thread: threading.Thread | None = None
 
     def apply_policy(self, verified_policy_doc: dict) -> None:
-        """Nạp nóng (Hot-Reload) chính sách mới đã qua verify_policy_response() của TV2."""
-        self.policy.update(verified_policy_doc)
+     """Nạp nóng (Hot-Reload) chính sách mới đã qua verify_policy_response() của TV2."""
+     self.policy.update(verified_policy_doc)
+     if self.enable_dns_lock:
+         flush_dns_cache()
 
     def _emit_event(self, ev_type: str, subject: str, duration_sec: int, reason: str) -> None:
         if not self.on_event:
@@ -122,10 +132,11 @@ class InfraEngine:
         )
         self._proc_thread.start()
         if self.enable_dns_lock:
-            self._dns_lock_thread = threading.Thread(
-                target=self._dns_lock_loop, name="OGK-DNSLock", daemon=True
-            )
-            self._dns_lock_thread.start()
+            disable_browser_doh()
+        self._dns_lock_thread = threading.Thread(
+           target=self._dns_lock_loop, name="OGK-DNSLock", daemon=True
+       )
+        self._dns_lock_thread.start()
 
     def stop(self) -> None:
         """Dừng sạch toàn bộ luồng, đóng socket UDP 53 và khôi phục DNS DHCP (chống treo Service)."""
@@ -137,3 +148,5 @@ class InfraEngine:
             self._dns_lock_thread.join(timeout=3.0)
         if self.enable_dns_lock:
             restore_dns_dhcp()
+            restore_browser_doh()
+            flush_dns_cache()
