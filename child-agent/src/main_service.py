@@ -1,7 +1,9 @@
+import datetime as dt
 import json
 import sys
 import threading
 import time
+import traceback
 from pathlib import Path
 
 SRC_DIR = Path(__file__).resolve().parent
@@ -59,6 +61,9 @@ class OGKAgentService(win32serviceutil.ServiceFramework):
         servicemanager.LogInfoMsg("OGKAgent Service dang khoi dong...")
         try:
             self._main_loop()
+        except Exception:
+            servicemanager.LogErrorMsg(f"OGKAgent Service crash:\n{traceback.format_exc()}")
+            raise
         finally:
             if self.infra_engine:
                 try:
@@ -85,14 +90,23 @@ class OGKAgentService(win32serviceutil.ServiceFramework):
         cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
         device_id_str = str(cfg.get("device_id", "local-dev"))
 
+        usage_day = dt.date.today()
+        today_app_sec: dict[str, int] = {}
+        today_domain_hits: dict[str, int] = {}
+
         def handle_infra_event(ev: dict, reason: str):
+            ev_type = str(ev.get("type", "blocked_domain"))
+            subject = str(ev.get("subject", "")).strip()
+            if ev_type == "domain_query" and subject:
+                with self._state_lock:
+                    today_domain_hits[subject] = today_domain_hits.get(subject, 0) + 1
             try:
                 storage.enqueue_event(
                     ts=int(ev.get("ts", clock.now_trusted_utc())),
                     device_id=device_id_str,
                     child_id="local-child",
-                    event_type=str(ev.get("type", "blocked_domain")),
-                    subject=str(ev.get("subject", "")),
+                    event_type=ev_type,
+                    subject=subject,
                     duration_sec=int(ev.get("duration_sec", 0)),
                     policy_id=str(ev.get("policy_id") or engine.policy.policy_id),
                 )
@@ -116,7 +130,6 @@ class OGKAgentService(win32serviceutil.ServiceFramework):
         self.infra_engine.start()
 
         sync_worker: SyncWorker | None = None
-
         if cfg:
 
             def on_policy_updated(policy_body: dict):
@@ -161,30 +174,44 @@ class OGKAgentService(win32serviceutil.ServiceFramework):
             payload = req.get("payload", {})
 
             if action == "unlock_request":
-             minutes = int(payload.get("minutes", 15))
-             reason = str(payload.get("reason", "")).strip()[:200]
-             if sync_worker is None:
-                 raise RuntimeError("Agent chưa ghép nối với server (thiếu agent_config.json).")
-             ok, err = sync_worker.send_extra_time_request(minutes=minutes, reason=reason)
-             if not ok:
-                 raise RuntimeError(err)
-             return {"sent": True, "minutes": minutes}
+                minutes = int(payload.get("minutes", 15))
+                reason = str(payload.get("reason", "")).strip()[:200]
+                if sync_worker is None:
+                    raise RuntimeError("Agent chưa ghép nối với server (thiếu agent_config.json).")
+                if not hasattr(sync_worker, "send_extra_time_request"):
+                    raise RuntimeError("sync_worker.py chưa có hàm send_extra_time_request.")
+                ok, err = sync_worker.send_extra_time_request(minutes=minutes, reason=reason)
+                if not ok:
+                    raise RuntimeError(err)
+                return {"sent": True, "minutes": minutes}
 
             with self._state_lock:
-             if action == "tray_heartbeat":
-                 self._latest_idle_sec = float(payload.get("idle_sec", 0.0))
-                 watchdog.record_tray_ack(bool(payload.get("icon_visible", False)))
-                 notices = list(self._pending_notices)
-                 self._pending_notices.clear()
-                 remaining = max(0, int(engine._daily_quota_sec() - engine.used_today_sec))
-                 return {"remaining_sec": remaining, "pending_notices": notices}
+                if action == "tray_heartbeat":
+                    self._latest_idle_sec = float(payload.get("idle_sec", 0.0))
+                    watchdog.record_tray_ack(bool(payload.get("icon_visible", False)))
+                    notices = list(self._pending_notices)
+                    self._pending_notices.clear()
+                    remaining = max(0, int(engine._daily_quota_sec() - engine.used_today_sec))
+                    return {"remaining_sec": remaining, "pending_notices": notices}
 
-             if action == "get_today_summary":
-                 return {
-                     "used_sec": int(engine.used_today_sec),
-                     "remaining_sec": max(0, int(engine._daily_quota_sec() - engine.used_today_sec)),
-                     "top_items": [],
-                 }
+                if action == "get_today_summary":
+                    top_apps = [
+                        {"subject": name, "duration_sec": sec}
+                        for name, sec in sorted(
+                            today_app_sec.items(), key=lambda kv: kv[1], reverse=True
+                        )[:10]
+                    ]
+                    top_domains = [
+                        {"subject": f"[Web] {dom} ({hits} lượt)", "duration_sec": 0}
+                        for dom, hits in sorted(
+                            today_domain_hits.items(), key=lambda kv: kv[1], reverse=True
+                        )[:5]
+                    ]
+                    return {
+                        "used_sec": int(engine.used_today_sec),
+                        "remaining_sec": max(0, int(engine._daily_quota_sec() - engine.used_today_sec)),
+                        "top_items": top_apps + top_domains,
+                    }
             return {"error": "unknown_action"}
 
         self.ipc_server = NamedPipeIPCServer(local_token=token, on_request=handle_ipc)
@@ -198,6 +225,21 @@ class OGKAgentService(win32serviceutil.ServiceFramework):
                         is_screen_locked=not active_session,
                         user_idle_sec=self._latest_idle_sec,
                     )
+                    today_now = dt.date.today()
+                    if today_now != usage_day:
+                        usage_day = today_now
+                        today_app_sec.clear()
+                        today_domain_hits.clear()
+                    if active_session and self._latest_idle_sec < 60.0 and self.infra_engine:
+                        try:
+                            running_apps = {
+                                name for name, _ in list(self.infra_engine.process_guard._active_procs.values())
+                            }
+                        except RuntimeError:
+                            running_apps = set()
+                        for app_name in running_apps:
+                            today_app_sec[app_name] = today_app_sec.get(app_name, 0) + 1
+
                     if res.warning_minutes is not None:
                         self._pending_notices.append({
                             "title": "Sắp hết thời gian",
