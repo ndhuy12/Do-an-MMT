@@ -199,6 +199,24 @@ class SyncWorker:
             total_synced += len(batch)
         return total_synced
 
+    def send_extra_time_request(self, minutes: int, reason: str) -> tuple[bool, str]:
+        """Gửi yêu cầu xin thêm giờ trực tiếp lên POST /api/v1/extra-time-requests."""
+        payload = {
+            "minutes": max(5, min(120, int(minutes))),
+            "reason": reason.strip()[:200],
+        }
+        url = f"{self.server_url}/extra-time-requests"
+        try:
+            resp = self.client.post(url, headers=self._auth_headers(), json=payload)
+            if resp.status_code == 401 and self._refresh_tokens():
+                resp = self.client.post(url, headers=self._auth_headers(), json=payload)
+            resp.raise_for_status()
+            return True, "OK"
+        except httpx.HTTPStatusError as exc:
+            return False, f"HTTP {exc.response.status_code}: {exc.response.text[:150]}"
+        except httpx.HTTPError as exc:
+            return False, f"Không kết nối được server: {exc}"
+
     def _run_ws_loop(self):
         async def _connect():
             base = self.server_url.replace("https://", "wss://").replace("http://", "ws://")

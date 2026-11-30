@@ -16,7 +16,14 @@ import win32event
 import win32service
 import win32serviceutil
 
-from .engine import InfraEngine
+import sys
+from pathlib import Path
+
+_PARENT_DIR = str(Path(__file__).resolve().parent.parent)
+if _PARENT_DIR not in sys.path:
+    sys.path.insert(0, _PARENT_DIR)
+
+from ogk_infra.engine import InfraEngine
 
 
 class OGKAgentService(win32serviceutil.ServiceFramework):

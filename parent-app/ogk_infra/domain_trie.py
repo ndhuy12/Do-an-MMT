@@ -35,9 +35,9 @@ SAFESEARCH_MAP: dict[str, tuple[str, str]] = {
     "www.bing.com": ("strict.bing.com", "204.79.197.220"),
     "duckduckgo.com": ("safe.duckduckgo.com", "52.142.124.215"),
     "www.duckduckgo.com": ("safe.duckduckgo.com", "52.142.124.215"),
-    "youtube.com": ("restrict.youtube.com", "216.239.38.120"),
-    "www.youtube.com": ("restrict.youtube.com", "216.239.38.120"),
-    "m.youtube.com": ("restrict.youtube.com", "216.239.38.120"),
+    "youtube.com": ("restrictmoderate.youtube.com", "216.239.38.119"),
+    "www.youtube.com": ("restrictmoderate.youtube.com", "216.239.38.119"),
+    "m.youtube.com": ("restrictmoderate.youtube.com", "216.239.38.119"),
 }
 
 # 3. Bộ dữ liệu phân loại tĩnh (>= 200 tên miền công khai, tuyệt đối an toàn)

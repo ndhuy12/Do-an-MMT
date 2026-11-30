@@ -1,12 +1,14 @@
-"""DNS Proxy cục bộ lắng nghe trên 127.0.0.1:53 (UDP).
-Xử lý trực tiếp gói tin DNS theo RFC 1035 (không cần thư viện ngoài):
+﻿"""DNS Proxy cục bộ lắng nghe trên 127.0.0.1:53 và [::1]:53 (UDP).
+Xử lý trực tiếp gói tin DNS theo RFC 1035:
+- Bỏ qua hậu tố nội bộ (.lan, .local...) -> trả NXDOMAIN.
 - Chặn DoH Canary / Endpoint -> trả NXDOMAIN (RCODE=3).
-- Cưỡng chế SafeSearch -> trả cặp bản ghi CNAME + A (hiển thị chuẩn trên Wireshark M1).
+- Cưỡng chế SafeSearch -> trả CNAME + A cho IPv4 và NODATA cho AAAA/HTTPS.
 - Lọc tên miền & tên miền con bằng Reverse-Domain Trie (6 nhóm + danh sách chặn).
-- Chuyển tiếp truy vấn hợp lệ lên Upstream DNS (8.8.8.8:53 / 1.1.1.1:53).
+- Chuyển tiếp truy vấn hợp lệ lên Upstream DNS (8.8.8.8:53, dự phòng 1.1.1.1:53).
 """
 from __future__ import annotations
 
+import concurrent.futures
 import datetime as dt
 import socket
 import struct
@@ -24,17 +26,17 @@ from .domain_trie import (
 QTYPE_A = 1
 QTYPE_CNAME = 5
 QTYPE_AAAA = 28
+QTYPE_SVCB = 64
+QTYPE_HTTPS = 65
 QCLASS_IN = 1
 
 
 def encode_qname(domain: str) -> bytes:
-    """Mã hóa chuỗi tên miền sang định dạng nhãn độ dài chuẩn RFC 1035."""
     parts = [p for p in domain.strip(".").split(".") if p]
     return b"".join(bytes([len(p)]) + p.encode("ascii") for p in parts) + b"\x00"
 
 
 def parse_qname(packet: bytes, offset: int = 12) -> tuple[str, int]:
-    """Đọc QNAME từ gói tin DNS tại vị trí offset. Trả về (domain_str, next_offset)."""
     labels: list[str] = []
     idx = offset
     length = len(packet)
@@ -53,9 +55,6 @@ def parse_qname(packet: bytes, offset: int = 12) -> tuple[str, int]:
 
 
 def parse_dns_question(packet: bytes) -> tuple[int, str, int, int, int] | None:
-    """Bóc tách Header + Question đầu tiên.
-    Trả về (txid, qname, qtype, qclass, question_end_offset) hoặc None nếu gói lỗi.
-    """
     if len(packet) < 17:
         return None
     txid, _flags, qdcount, _, _, _ = struct.unpack("!HHHHHH", packet[:12])
@@ -69,21 +68,24 @@ def parse_dns_question(packet: bytes) -> tuple[int, str, int, int, int] | None:
 
 
 def build_dns_query(domain: str, qtype: int = QTYPE_A, txid: int = 0x1234) -> bytes:
-    """Tạo gói tin truy vấn DNS thô (phục vụ Unit Test & Benchmark M4)."""
     header = struct.pack("!HHHHHH", txid, 0x0100, 1, 0, 0, 0)
     question = encode_qname(domain) + struct.pack("!HH", qtype, QCLASS_IN)
     return header + question
 
 
 def build_nxdomain_response(query: bytes, question_end: int) -> bytes:
-    """Tạo gói tin phản hồi NXDOMAIN (RCODE = 3). Header = 2B txid + 10B (!HHHHH) = 12B."""
     txid = query[:2]
     header = txid + struct.pack("!HHHHH", 0x8183, 1, 0, 0, 0)
     return header + query[12:question_end]
 
 
+def build_nodata_response(query: bytes, question_end: int) -> bytes:
+    txid = query[:2]
+    header = txid + struct.pack("!HHHHH", 0x8180, 1, 0, 0, 0)
+    return header + query[12:question_end]
+
+
 def build_a_response(query: bytes, question_end: int, ipv4_str: str, ttl: int = 60) -> bytes:
-    """Tạo gói tin phản hồi 1 bản ghi A (IPv4) với con trỏ nén 0xC00C."""
     txid = query[:2]
     header = txid + struct.pack("!HHHHH", 0x8180, 1, 1, 0, 0)
     question = query[12:question_end]
@@ -95,10 +97,6 @@ def build_a_response(query: bytes, question_end: int, ipv4_str: str, ttl: int = 
 def build_safesearch_cname_a_response(
     query: bytes, question_end: int, cname_target: str, ipv4_str: str, ttl: int = 60
 ) -> bytes:
-    """Tạo gói tin phản hồi SafeSearch gồm 2 bản ghi (ANCOUNT = 2):
-    1) QNAME -> CNAME forcesafesearch.google.com
-    2) forcesafesearch.google.com -> A 216.239.38.120
-    """
     txid = query[:2]
     header = txid + struct.pack("!HHHHH", 0x8180, 1, 2, 0, 0)
     question = query[12:question_end]
@@ -112,11 +110,16 @@ def build_safesearch_cname_a_response(
     return header + question + ans_cname + ans_a
 
 
-class PolicySnapshot:
-    """Bản chụp chính sách hiện hành (Thread-safe).
-    Tương thích 100% với JSON trả về từ GET /api/v1/policy của Server (TV2).
-    """
+def _normalize_domain_entry(raw: str) -> str:
+    d = str(raw).strip().lower()
+    for prefix in ("https://", "http://"):
+        if d.startswith(prefix):
+            d = d[len(prefix):]
+    d = d.split("/", 1)[0].split("?", 1)[0].split(":", 1)[0]
+    return d.lstrip("*.").strip(".")
 
+
+class PolicySnapshot:
     def __init__(self, policy_doc: dict | None = None) -> None:
         self._lock = threading.RLock()
         self.trie: ReverseDomainTrie = build_default_trie()
@@ -126,7 +129,7 @@ class PolicySnapshot:
             "social": "limit",
             "games": "limit",
             "inappropriate": "block",
-            "uncategorized": "limit",
+            "uncategorized": "allow",
         }
         self.schedule: list[str] = ["0" * 14 + "1" * 28 + "0" * 6] * 7
         self.quota_min: list[int] = [120] * 7
@@ -138,6 +141,10 @@ class PolicySnapshot:
             self.update(policy_doc)
 
     def update(self, doc: dict) -> None:
+        cleaned_blocked = [
+            d for raw in (doc.get("blocked_domains") or [])
+            if (d := _normalize_domain_entry(raw))
+        ]
         with self._lock:
             self.categories = dict(doc.get("categories") or self.categories)
             self.schedule = list(doc.get("schedule") or self.schedule)
@@ -146,12 +153,11 @@ class PolicySnapshot:
             self.policy_id = doc.get("policy_id")
             self.policy_version = int(doc.get("policy_version", 0))
             self.blocked_apps = list(doc.get("blocked_apps") or [])
-            self.trie = build_default_trie(doc.get("blocked_domains") or [])
+            self.trie = build_default_trie(cleaned_blocked)
 
     def is_time_allowed_now(
         self, used_sec_today: int, extra_minutes_today: int = 0, now_dt: dt.datetime | None = None
     ) -> tuple[bool, str]:
-        """Kiểm tra khung giờ lịch tuần 7x48 và hạn mức quota ngày hôm nay."""
         now = now_dt or dt.datetime.now()
         weekday = now.weekday()
         slot = now.hour * 2 + (1 if now.minute >= 30 else 0)
@@ -167,27 +173,29 @@ class PolicySnapshot:
     def evaluate_domain(
         self, qname: str, used_sec_today: int = 0, extra_minutes_today: int = 0
     ) -> tuple[str, str, str]:
-        """Đánh giá tên miền.
-        Trả về (action, category, info):
-        - 'DOH_BLOCK' : trả NXDOMAIN
-        - 'BLOCK'     : trả 0.0.0.0 (A) / NXDOMAIN (AAAA)
-        - 'SAFESEARCH': info có dạng 'cname_target|ipv4_str'
-        - 'ALLOW'     : chuyển tiếp Upstream DNS
-        """
         q = qname.strip().lower().rstrip(".")
+        local_suffixes = (".lan", ".local", ".home", ".home.arpa", ".internal")
+        if not q or "." not in q or q.endswith(local_suffixes):
+            return "LOCAL_NXDOMAIN", "system", "Bỏ qua hậu tố DNS nội bộ"
+
         if q in DOH_CANARY_AND_ENDPOINTS or any(q.endswith("." + d) for d in DOH_CANARY_AND_ENDPOINTS):
             return "DOH_BLOCK", "system", "Chặn DNS-over-HTTPS (DoH) để đảm bảo bộ lọc an toàn"
 
         with self._lock:
             is_custom, cat = self.trie.lookup(q)
-            cat_rule = self.categories.get(cat, "limit")
+            cat_rule = self.categories.get(cat, "allow")
             ss_enabled = self.safesearch
 
         if is_custom:
             return "BLOCK", cat, f"Tên miền '{q}' nằm trong danh sách chặn của phụ huynh"
 
+        if ss_enabled and q in SAFESEARCH_MAP and cat == "uncategorized":
+            cname, ip = SAFESEARCH_MAP[q]
+            return "SAFESEARCH", cat, f"{cname}|{ip}"
+
         if cat_rule == "block":
             return "BLOCK", cat, f"Nhóm nội dung '{cat}' đang bị khóa hoàn toàn"
+
         if cat_rule == "limit":
             ok, reason = self.is_time_allowed_now(used_sec_today, extra_minutes_today)
             if not ok:
@@ -200,27 +208,28 @@ class PolicySnapshot:
         return "ALLOW", cat, "Hợp lệ"
 
 
-class LocalDNSProxy:
-    """Máy chủ UDP DNS Proxy tại 127.0.0.1:53 (hoặc cổng tùy chọn khi dev/test)."""
+def _disable_udp_connreset(sock: socket.socket) -> None:
+    try:
+        sock.ioctl(socket.SIO_UDP_CONNRESET, False)  # type: ignore[attr-defined]
+    except (AttributeError, OSError):
+        pass
 
+
+class LocalDNSProxy:
     def __init__(
         self,
         policy: PolicySnapshot,
         bind_host: str = "127.0.0.1",
         bind_port: int = 53,
         upstream: tuple[str, int] = ("8.8.8.8", 53),
+        fallback_upstream: tuple[str, int] = ("1.1.1.1", 53),
         get_runtime_state_fn: Callable[[], tuple[int, int, bool]] | None = None,
         on_event_fn: Callable[[str, str, str], None] | None = None,
     ) -> None:
-        """
-        get_runtime_state_fn() -> (used_sec_today, extra_minutes_today, monitoring_active)
-            TV3 truyền vào để đồng bộ quota từ Monotonic Clock và trạng thái Anti-stalkerware.
-        on_event_fn(event_type, domain, reason)
-            Callback bắn sự kiện ('blocked_domain' | 'domain_query') sang TV3.
-        """
         self.policy = policy
         self.bind_addr = (bind_host, bind_port)
         self.upstream = upstream
+        self.fallback_upstream = fallback_upstream
         self.get_runtime_state_fn = get_runtime_state_fn or (lambda: (0, 0, True))
         self.on_event_fn = on_event_fn
         self._sock: socket.socket | None = None
@@ -228,18 +237,25 @@ class LocalDNSProxy:
         self._running = False
         self._thread: threading.Thread | None = None
         self._thread6: threading.Thread | None = None
+        self._executor: concurrent.futures.ThreadPoolExecutor | None = None
         self.latencies_ms: list[float] = []
+
     @property
     def actual_port(self) -> int:
         if self._sock:
             return int(self._sock.getsockname()[1])
         return self.bind_addr[1]
 
+    @property
+    def has_ipv6(self) -> bool:
+        return self._sock6 is not None
+
     def start(self) -> None:
         if self._running:
             return
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        _disable_udp_connreset(self._sock)
         self._sock.bind(self.bind_addr)
         self._sock.settimeout(0.5)
 
@@ -247,12 +263,16 @@ class LocalDNSProxy:
             try:
                 sock6 = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM)
                 sock6.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                _disable_udp_connreset(sock6)
                 sock6.bind(("::1", self.actual_port))
                 sock6.settimeout(0.5)
                 self._sock6 = sock6
             except OSError:
                 self._sock6 = None
 
+        self._executor = concurrent.futures.ThreadPoolExecutor(
+            max_workers=16, thread_name_prefix="OGK-DNSWorker"
+        )
         self._running = True
         self._thread = threading.Thread(
             target=self._serve_loop, args=(self._sock,), name="OGK-DNSProxy-v4", daemon=True
@@ -280,42 +300,65 @@ class LocalDNSProxy:
                 t.join(timeout=2.0)
         self._thread = None
         self._thread6 = None
+        if self._executor is not None:
+            self._executor.shutdown(wait=False, cancel_futures=True)
+            self._executor = None
 
     def _serve_loop(self, sock: socket.socket | None = None) -> None:
         target_sock = sock or self._sock
         while self._running and target_sock is not None:
             try:
                 data, client_addr = target_sock.recvfrom(4096)
-            except socket.timeout:
+            except (socket.timeout, ConnectionResetError):
                 continue
             except OSError:
-                break
+                if not self._running:
+                    break
+                continue
+
+            if self._executor is not None:
+                try:
+                    self._executor.submit(self._handle_packet, data, client_addr, target_sock)
+                except RuntimeError:
+                    break
+            else:
+                self._handle_packet(data, client_addr, target_sock)
 
     def _forward_upstream(self, data: bytes) -> bytes:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as up:
-            up.settimeout(3.0)
-            up.sendto(data, self.upstream)
-            up_resp, _ = up.recvfrom(4096)
-            return up_resp
+        last_err: OSError | None = None
+        for target in (self.upstream, self.fallback_upstream):
+            try:
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as up:
+                    up.settimeout(2.5)
+                    up.sendto(data, target)
+                    up_resp, _ = up.recvfrom(4096)
+                    return up_resp
+            except OSError as exc:
+                last_err = exc
+        raise last_err or OSError("Upstream DNS unreachable")
 
-    def _handle_packet(self, data: bytes, client_addr: tuple[str, int]) -> None:
+    def _handle_packet(
+        self,
+        data: bytes,
+        client_addr: tuple,
+        reply_sock: socket.socket | None = None,
+    ) -> None:
         t0 = time.perf_counter()
         parsed = parse_dns_question(data)
-        sock = self._sock
+        sock = reply_sock or self._sock
         if not parsed or not sock:
             return
         _txid, qname, qtype, _qclass, q_end = parsed
         used_sec, extra_min, monitoring_active = self.get_runtime_state_fn()
 
         try:
-            # Nếu cơ chế Anti-stalkerware (TV3) báo tạm dừng -> chỉ forward trong suốt, không lọc/không ghi log
             if not monitoring_active:
                 sock.sendto(self._forward_upstream(data), client_addr)
                 return
 
             action, _cat, info = self.policy.evaluate_domain(qname, used_sec, extra_min)
 
-            if action == "DOH_BLOCK":
+            if action in ("DOH_BLOCK", "LOCAL_NXDOMAIN"):
                 sock.sendto(build_nxdomain_response(data, q_end), client_addr)
             elif action == "BLOCK":
                 if qtype == QTYPE_A:
@@ -325,18 +368,23 @@ class LocalDNSProxy:
                 sock.sendto(resp, client_addr)
                 if self.on_event_fn:
                     self.on_event_fn("blocked_domain", qname, info)
-            elif action == "SAFESEARCH" and qtype == QTYPE_A:
-                cname, ip = info.split("|", 1)
-                resp = build_safesearch_cname_a_response(data, q_end, cname, ip, ttl=60)
-                sock.sendto(resp, client_addr)
-                if self.on_event_fn:
-                    self.on_event_fn("domain_query", qname, f"SafeSearch -> {cname}")
+            elif action == "SAFESEARCH":
+                if qtype == QTYPE_A:
+                    cname, ip = info.split("|", 1)
+                    resp = build_safesearch_cname_a_response(data, q_end, cname, ip, ttl=60)
+                    sock.sendto(resp, client_addr)
+                    if self.on_event_fn:
+                        self.on_event_fn("domain_query", qname, f"SafeSearch -> {cname}")
+                elif qtype in (QTYPE_AAAA, QTYPE_HTTPS, QTYPE_SVCB):
+                    sock.sendto(build_nodata_response(data, q_end), client_addr)
+                else:
+                    sock.sendto(self._forward_upstream(data), client_addr)
             else:
                 sock.sendto(self._forward_upstream(data), client_addr)
                 if self.on_event_fn and qtype == QTYPE_A:
                     self.on_event_fn("domain_query", qname, "Allowed")
-        except OSError:
-            pass
+        except Exception as exc:
+            print(f"[DNSProxy ERROR] {qname}: {exc}", flush=True)
         finally:
             dt_ms = (time.perf_counter() - t0) * 1000.0
             if len(self.latencies_ms) < 5000:

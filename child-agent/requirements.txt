@@ -1,0 +1,6 @@
+pystray
+pillow
+pywin32
+psutil
+requests
+websockets
