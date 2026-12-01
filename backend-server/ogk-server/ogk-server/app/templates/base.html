@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <title>{% block title %}OGK{% endblock %} · Quản lý giờ dùng máy của bé</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'] },
+      colors: { brand: { 50: '#eef2ff', 100: '#e0e7ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 900: '#312e81' } } } } }
+  </script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script>
+    window.toast = function (msg, tone) {
+      const box = document.getElementById('toast');
+      const el = document.createElement('div');
+      const colors = { good: 'bg-emerald-600', warn: 'bg-amber-600', bad: 'bg-rose-600' };
+      el.className = 'chip-enter pointer-events-auto text-white text-sm rounded-xl shadow-lg px-4 py-3 ' + (colors[tone] || 'bg-slate-800');
+      while (box.children.length >= 3) box.firstChild.remove();
+      el.textContent = msg; box.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    };
+    window.copyText = function (btn) {
+      const text = btn.dataset.copy || '';
+      const done = () => { const old = btn.textContent; btn.textContent = '✅ Đã sao chép'; toast('Đã sao chép mã: ' + text, 'good');
+        setTimeout(() => { btn.textContent = old; }, 1800); };
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+      function fallback() { const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Không sao chép được, bạn hãy bôi đen mã và copy tay nhé.', 'warn'); } t.remove(); }
+    };
+  </script>
+  <style>
+    dialog::backdrop { background: rgba(15, 23, 42, .45); }
+    .chip-enter { animation: pop .18s ease-out; }
+    @keyframes pop { from { transform: scale(.85); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+    body { -webkit-tap-highlight-color: transparent; overflow-x: clip; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased" hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2 font-bold text-brand-700">
+        <span class="inline-grid place-items-center w-8 h-8 rounded-lg bg-brand-600 text-white text-sm">OG</span>
+        <span>Giờ dùng máy của bé</span>
+      </a>
+      {% if user %}
+      <form method="post" action="/logout" class="flex items-center gap-3 text-sm">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <span class="hidden sm:inline text-slate-500">{{ user.email }}</span>
+        <button class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100">Đăng xuất</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 space-y-2 w-[92%] max-w-md pointer-events-none"></div>
+  <main class="max-w-6xl mx-auto px-4 py-5">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

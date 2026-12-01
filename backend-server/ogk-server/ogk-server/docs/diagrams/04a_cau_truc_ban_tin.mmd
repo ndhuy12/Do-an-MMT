@@ -1,0 +1,63 @@
+classDiagram
+  class Heartbeat_POST_heartbeat {
+    +int policy_version
+    +int used_sec_today
+    +int agent_ts  «epoch s, đồng hồ Windows»
+    +int monotonic_ms  «time.monotonic()»
+    +str status
+  }
+  class Heartbeat_Response {
+    +int server_ts
+    +int server_ts_ms
+    +int clock_skew_sec
+    +bool clock_suspect
+    +int latest_policy_version
+    +Command[] commands
+  }
+  class Policy_Signed_GET_policy {
+    +object policy
+    +str signature  «hex HMAC-SHA256(canonical_json(policy), device_key)»
+    +str alg = HMAC-SHA256
+  }
+  class Policy_Body {
+    +int child_id
+    +int policy_id
+    +int policy_version
+    +int issued_at
+    +str[7] schedule  «mỗi chuỗi 48 ký tự 0/1»
+    +int[7] quota_min
+    +map categories  «6 nhóm: allow/limit/block»
+    +str[] blocked_domains
+    +App[] blocked_apps  «name + sha256»
+    +bool safesearch
+  }
+  class Event {
+    +int ts
+    +int device_id  «lấy từ token»
+    +int child_id  «lấy từ token»
+    +str type  «app_start|app_stop|domain_query|blocked_app|screen_time...»
+    +str subject
+    +int duration_sec
+    +int policy_id
+    +str idempotency_key  «UUID, UNIQUE theo device»
+  }
+  class Event_Batch_POST_events {
+    +str batch_id
+    +Event[] events  «tối đa 500»
+  }
+  class WS_Message {
+    +str type  «command|policy_changed|ack|ping|pong»
+    +str cmd  «lock|unlock|add_time|wipe_data»
+    +int cmd_id
+    +int minutes
+  }
+  class IPC_NamedPipe_Frame {
+    +uint32 length  «big-endian»
+    +uint8 version
+    +uint8 msg_type
+    +bytes token16  «token cục bộ»
+    +bytes json_payload  «UTF-8»
+  }
+  Heartbeat_POST_heartbeat --> Heartbeat_Response
+  Policy_Signed_GET_policy *-- Policy_Body
+  Event_Batch_POST_events *-- Event
