@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Trang chủ{% endblock %}
+{% block content %}
+<div class="section-card panel-enter mb-6">
+  <div class="section-card-body flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <p class="text-[11px] font-bold uppercase tracking-widest text-brand-700 mb-1">Bảng điều khiển phụ huynh</p>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Quản lý hồ sơ của con</h1>
+      <p class="text-slate-500 text-sm mt-1">Chọn một hồ sơ bên dưới để theo dõi hoạt động và thiết lập quy tắc sử dụng máy tính.</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+        <div class="text-xs text-slate-500">Hồ sơ</div>
+        <div class="text-lg font-bold text-slate-900">{{ children|length }}</div>
+      </div>
+      <div class="px-4 py-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-center">
+        <div class="text-xs text-emerald-700">Đang trực tuyến</div>
+        <div class="text-lg font-bold text-emerald-800">{{ online_ids|length }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if reqs %}
+<div class="section-divider">
+  <span class="section-divider-label warn">Yêu cầu đang chờ duyệt ({{ reqs|length }})</span>
+  <span class="section-divider-bar"></span>
+</div>
+
+<section class="section-card border-amber-300/90 panel-enter">
+  <div class="section-card-head bg-amber-50/90 border-b border-amber-200">
+    <h2 class="font-semibold text-amber-950 text-sm">Có {{ reqs|length }} yêu cầu xin thêm thời gian đang chờ phụ huynh phản hồi</h2>
+  </div>
+  <div class="section-card-body divide-y divide-slate-100 py-2">
+    {% for r in reqs %}
+    <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+      <div class="text-sm text-slate-700">
+        <span class="font-semibold text-slate-900">{{ child_names[r.child_id] }}</span>
+        xin thêm <span class="font-semibold text-brand-700">{{ r.minutes }} phút</span>
+        {% if r.reason %}<span class="text-slate-500"> — “{{ r.reason }}”</span>{% endif %}
+      </div>
+      {% if user.role != 'child_view' %}
+      <form method="post" action="/requests/{{ r.id }}/decision" class="flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <button name="decision" value="approve" class="interactive-opt bg-emerald-600 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded-xl text-sm font-medium">Đồng ý</button>
+        <button name="decision" value="deny" class="interactive-opt bg-white border border-slate-300 hover:bg-slate-900 hover:text-white hover:border-slate-900 text-slate-700 px-3.5 py-1.5 rounded-xl text-sm font-medium">Từ chối</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="section-divider">
+  <span class="section-divider-label">Danh sách hồ sơ con</span>
+  <span class="section-divider-bar"></span>
+</div>
+
+<section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 panel-enter">
+  {% for c in children %}
+  {% set devs = by_child[c.id] %}
+  {% set n_online = devs | selectattr('id', 'in', online_ids) | list | length %}
+  {% set used_min = ((devs | map(attribute='used_sec_today') | max) // 60) if devs else 0 %}
+  <a href="/children/{{ c.id }}" class="interactive-card group block bg-white rounded-2xl border border-slate-200/95 shadow-sm p-5">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-12 h-12 shrink-0 rounded-2xl bg-brand-100 text-brand-800 group-hover:bg-brand-700 group-hover:text-white grid place-items-center text-lg font-bold transition-colors duration-200">
+          {{ c.name[:1]|upper }}
+        </div>
+        <div class="min-w-0">
+          <div class="text-lg font-bold text-slate-900 group-hover:text-brand-800 truncate transition-colors">{{ c.name }}</div>
+          <div class="text-xs mt-1 flex items-center gap-1.5">
+            {% if devs|length == 0 %}
+            <span class="w-2 h-2 rounded-full bg-slate-300"></span>
+            <span class="text-slate-500">Chưa kết nối thiết bị nào</span>
+            {% elif n_online %}
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span class="text-emerald-700 font-medium">{{ n_online }}/{{ devs|length }} thiết bị đang trực tuyến</span>
+            {% else %}
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span class="text-slate-500">{{ devs|length }} thiết bị · đang ngoại tuyến</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <span class="text-slate-400 group-hover:text-brand-700 group-hover:translate-x-1 transition-all text-base font-semibold">→</span>
+    </div>
+
+    <div class="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-sm">
+      <span class="text-slate-500">Hôm nay đã dùng</span>
+      {% if devs %}
+      <span class="font-bold text-slate-900 group-hover:text-brand-800">{{ used_min }} phút</span>
+      {% else %}
+      <span class="text-slate-400 text-xs">Chưa có dữ liệu</span>
+      {% endif %}
+    </div>
+  </a>
+  {% else %}
+  <div class="sm:col-span-2 lg:col-span-3 section-card p-10 text-center">
+    <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-slate-100 border border-slate-200 grid place-items-center text-slate-400 font-bold text-lg">0</div>
+    <p class="font-semibold text-slate-800">Chưa có hồ sơ nào được tạo</p>
+    <p class="text-sm text-slate-500 mt-1">Nhập tên của con vào biểu mẫu bên dưới để bắt đầu thiết lập.</p>
+  </div>
+  {% endfor %}
+</section>
+
+{% if user.role != 'child_view' %}
+<div class="section-divider">
+  <span class="section-divider-label">Thêm hồ sơ mới</span>
+  <span class="section-divider-bar"></span>
+</div>
+
+<form method="post" action="/children" class="section-card panel-enter">
+  <div class="section-card-head">
+    <h2 class="font-semibold text-slate-900 text-sm">Tạo hồ sơ quản lý mới</h2>
+    <p class="text-xs text-slate-500 mt-0.5">Mỗi hồ sơ có bộ quy tắc thời gian, danh sách chặn và nhật ký hoạt động riêng biệt.</p>
+  </div>
+  <div class="section-card-body flex flex-col sm:flex-row gap-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <input name="name" required maxlength="80"
+           data-msg-required="Vui lòng nhập tên của con."
+           placeholder="Tên của con, ví dụ: Minh Anh"
+           class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/25 transition">
+    <button class="interactive-opt bg-brand-600 hover:bg-brand-800 text-white rounded-xl px-6 py-2.5 text-sm font-semibold shadow-sm whitespace-nowrap">
+      + Thêm hồ sơ con
+    </button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

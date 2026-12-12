@@ -1,0 +1,20 @@
+stateDiagram-v2
+  [*] --> ONLINE
+  ONLINE --> OFFLINE: heartbeat timeout x3
+  OFFLINE --> ONLINE: heartbeat thành công
+  state ONLINE {
+    [*] --> DongBo
+    DongBo: Đối chiếu giờ Server mỗi 60 s
+    DongBo --> TinCay: |agent_ts − server_ts| ≤ 120 s
+    DongBo --> NghiChinhGio: lệch > 120 s hoặc giờ Windows lùi so với monotonic
+    NghiChinhGio: Vô hiệu giờ Windows · dùng server_ts + monotonic · ghi clock_tamper
+  }
+  state OFFLINE {
+    [*] --> DemGio
+    DemGio: Dùng chính sách cache · đếm giờ bằng time.monotonic()
+    DemGio --> XepHang: ghi sự kiện + idempotency_key
+  }
+  OFFLINE --> OFFLINE: Giờ Windows lùi ⇒ bỏ qua, chỉ tin monotonic
+  ONLINE --> DongBoLo: có hàng đợi
+  DongBoLo: POST /events theo lô (gửi lại an toàn)
+  DongBoLo --> ONLINE

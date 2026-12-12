@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Nhật ký thay đổi{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <a href="/children/{{ child.id }}#tong-quan" class="interactive-opt inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-900 bg-white border border-slate-200 hover:border-brand-300 rounded-xl px-3.5 py-2 shadow-sm">
+    <span>←</span><span>Quay lại hồ sơ của {{ child.name }}</span>
+  </a>
+</div>
+
+<div class="section-card panel-enter mb-6">
+  <div class="section-card-body flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <p class="text-[11px] font-bold uppercase tracking-widest text-brand-700 mb-1">Minh bạch hoạt động</p>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Nhật ký thay đổi của {{ child.name }}</h1>
+      <p class="text-slate-500 text-sm mt-1">Mọi thay đổi về quy tắc, lệnh điều khiển hay yêu cầu xin thêm giờ đều được lưu vết rõ ràng để phụ huynh và con cùng theo dõi. Dữ liệu được lưu trữ tối đa {{ config.RETENTION_DAYS }} ngày.</p>
+    </div>
+    <div class="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+      <div class="text-xs text-slate-500">Tổng bản ghi</div>
+      <div class="text-lg font-bold text-slate-900">{{ total }}</div>
+    </div>
+  </div>
+</div>
+
+{% for g in groups %}
+<div class="section-divider">
+  <span class="section-divider-label">{{ g.label }} ({{ g['items']|length }})</span>
+  <span class="section-divider-bar"></span>
+</div>
+
+<div class="section-card panel-enter">
+  <ul class="divide-y divide-slate-100">
+    {% for it in g['items'] %}
+    <li class="px-5 py-4 flex items-start gap-4 hover:bg-slate-50/90 transition-colors">
+      <div class="mt-1.5 flex flex-col items-center shrink-0">
+        <span class="w-2.5 h-2.5 rounded-full {{ {'good':'bg-emerald-600','warn':'bg-amber-500','danger':'bg-rose-600'}.get(it.tone, 'bg-brand-600') }}"></span>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md border
+            {{ {'good':'bg-emerald-50 text-emerald-800 border-emerald-200','warn':'bg-amber-50 text-amber-800 border-amber-200','danger':'bg-rose-50 text-rose-800 border-rose-200'}.get(it.tone, 'bg-slate-100 text-slate-700 border-slate-200') }}">
+            {{ it.icon }}
+          </span>
+          <time class="text-xs font-medium text-slate-400">{{ it.time }}</time>
+        </div>
+        <p class="text-[15px] text-slate-800 leading-snug">{{ it.text }}</p>
+        {% if it.details %}
+        <ul class="mt-2 space-y-1 text-sm text-slate-600 list-disc pl-5 bg-slate-50 border border-slate-200/70 rounded-xl py-2.5 pr-3">
+          {% for line in it.details %}<li>{{ line }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+        <details class="mt-2 text-xs text-slate-400">
+          <summary class="cursor-pointer select-none hover:text-slate-600 transition-colors">Chi tiết kỹ thuật</summary>
+          <div class="mt-1 font-mono text-[11px] text-slate-500">Mã hành động: {{ it.code }} · Địa chỉ IP: {{ it.ip or '—' }}</div>
+        </details>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% else %}
+<div class="section-card p-10 text-center text-slate-500">
+  Chưa có ghi nhận nào. Khi có thay đổi đầu tiên, thông tin sẽ xuất hiện tại đây.
+</div>
+{% endfor %}
+{% endblock %}
