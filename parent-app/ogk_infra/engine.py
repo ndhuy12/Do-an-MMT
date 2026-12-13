@@ -10,11 +10,13 @@ from typing import Callable
 
 from .dns_lock import (
     block_dot_firewall,
+    clear_hosts_blocklist,
     disable_browser_doh,
     flush_dns_cache,
     lock_dns_to_localhost,
     restore_browser_doh,
     restore_dns_dhcp,
+    sync_hosts_blocklist,
     unblock_dot_firewall,
 )
 from .dns_proxy import LocalDNSProxy, PolicySnapshot
@@ -65,7 +67,8 @@ class InfraEngine:
     def apply_policy(self, verified_policy_doc: dict) -> None:
         """Nạp nóng (Hot-Reload) chính sách mới đã qua verify_policy_response() của TV2."""
         self.policy.update(verified_policy_doc)
-        if self._dns_lock_active:
+        if self.enable_dns_lock:
+            sync_hosts_blocklist(self.policy.blocked_domains)
             flush_dns_cache()
 
     def _emit_event(self, ev_type: str, subject: str, duration_sec: int, reason: str) -> None:
@@ -161,6 +164,8 @@ class InfraEngine:
             self._proc_thread.join(timeout=3.0)
         if self._dns_lock_thread and self._dns_lock_thread.is_alive():
             self._dns_lock_thread.join(timeout=3.0)
+        if self._dns_lock_active or self.enable_dns_lock:
+            clear_hosts_blocklist()
         if self._dns_lock_active:
             restore_dns_dhcp()
             restore_browser_doh()

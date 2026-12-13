@@ -136,6 +136,7 @@ class PolicySnapshot:
         self.safesearch: bool = True
         self.policy_id: int | None = None
         self.policy_version: int = 0
+        self.blocked_domains: list[str] = []
         self.blocked_apps: list[dict[str, str]] = []
         if policy_doc:
             self.update(policy_doc)
@@ -152,6 +153,7 @@ class PolicySnapshot:
             self.safesearch = bool(doc.get("safesearch", True))
             self.policy_id = doc.get("policy_id")
             self.policy_version = int(doc.get("policy_version", 0))
+            self.blocked_domains = list(cleaned_blocked)
             self.blocked_apps = list(doc.get("blocked_apps") or [])
             self.trie = build_default_trie(cleaned_blocked)
 

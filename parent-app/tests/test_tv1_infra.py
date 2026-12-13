@@ -176,8 +176,9 @@ def test_infra_engine_facade_contract_for_tv2_tv3():
             assert socket.inet_ntoa(resp[-4:]) == "0.0.0.0"
 
         # Kiểm tra sự kiện bắn ra khớp 100% EventIn của Server TV2
-        assert len(events_received) >= 1
-        ev, _reason = events_received[0]
+        blocked_evs = [(ev, rsn) for ev, rsn in events_received if ev["type"] == "blocked_domain"]
+        assert len(blocked_evs) >= 1
+        ev, _reason = blocked_evs[0]
         assert ev["type"] == "blocked_domain"
         assert ev["subject"] == "sub.example-bad.test"
         assert ev["policy_id"] == 42

@@ -141,3 +141,69 @@ def unblock_dot_firewall() -> bool:
         return r.returncode == 0
     except Exception:
         return False
+
+
+_HOSTS_PATH = r"C:\Windows\System32\drivers\etc\hosts"
+_HOSTS_BEGIN = "# BEGIN OGK BLOCKLIST"
+_HOSTS_END = "# END OGK BLOCKLIST"
+
+
+def _strip_ogk_hosts(content: str) -> str:
+    lines = content.splitlines()
+    out: list[str] = []
+    skip = False
+    for line in lines:
+        if line.strip() == _HOSTS_BEGIN:
+            skip = True
+            continue
+        if line.strip() == _HOSTS_END:
+            skip = False
+            continue
+        if not skip:
+            out.append(line)
+    while out and out[-1].strip() == "":
+        out.pop()
+    return "\n".join(out) + ("\n" if out else "")
+
+
+def sync_hosts_blocklist(domains: list[str]) -> bool:
+    """Đồng bộ danh sách tên miền bị chặn vào tệp hosts của Windows (bổ trợ cho DNS Proxy 127.0.0.1:53)."""
+    if os.name != "nt":
+        return False
+    try:
+        try:
+            with open(_HOSTS_PATH, "r", encoding="utf-8", errors="ignore") as f:
+                base = _strip_ogk_hosts(f.read())
+        except FileNotFoundError:
+            base = ""
+        entries: list[str] = []
+        seen: set[str] = set()
+        for raw in domains:
+            d = str(raw).strip().lower().lstrip("*.").rstrip(".")
+            if not d or "." not in d or " " in d:
+                continue
+            variants = [d]
+            if not d.startswith("www."):
+                variants.append("www." + d)
+            if not d.startswith("m."):
+                variants.append("m." + d)
+            for host in variants:
+                if host not in seen:
+                    seen.add(host)
+                    entries.append(f"0.0.0.0 {host}")
+                    entries.append(f":: {host}")
+        if entries:
+            block = "\n" + _HOSTS_BEGIN + "\n" + "\n".join(entries) + "\n" + _HOSTS_END + "\n"
+            new_content = base + block
+        else:
+            new_content = base
+        with open(_HOSTS_PATH, "w", encoding="utf-8") as f:
+            f.write(new_content)
+        return True
+    except Exception:
+        return False
+
+
+def clear_hosts_blocklist() -> bool:
+    """Xóa sạch khối chặn của OGK khỏi tệp hosts khi dừng dịch vụ."""
+    return sync_hosts_blocklist([])
