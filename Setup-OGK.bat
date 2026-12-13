@@ -43,14 +43,18 @@ if %errorlevel% equ 0 (
     if exist "%ROOT%\parent-app\requirements_tv1.txt" "%VENV_PY%" -m pip install -r "%ROOT%\parent-app\requirements_tv1.txt" || goto :err
 )
 
-echo [3/4] Dang cai dat Service OGKAgent (child-agent)...
+echo [3/4] Dang thiet lap ACL thu muc ProgramData\OGK va cai dat Service OGKAgent...
+if not exist "C:\ProgramData\OGK" mkdir "C:\ProgramData\OGK"
+icacls "C:\ProgramData\OGK" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-11:(X)" >nul 2>&1
+"%VENV_PY%" -c "import shutil, sys, pathlib; bp=pathlib.Path(sys.base_prefix); vp=pathlib.Path(sys.prefix); [shutil.copy2(p, vp/p.name) for p in list(bp.glob('python*.dll')) + list((vp/'Lib'/'site-packages'/'pywin32_system32').glob('*.dll'))]"
 cd /d "%ROOT%\child-agent\src"
-"%VENV_PY%" .\main_service.py install
+"%VENV_PY%" .\main_service.py --startup auto install
+sc failure OGKAgent reset= 86400 actions= restart/5000/restart/5000/restart/10000
+sc failureflag OGKAgent 1 >nul 2>&1
 
-echo [4/4] Dang cai dat Service OGKAgentService (ogk_infra chan web/app)...
+echo [4/4] Dang cai dat Service OGKAgentService (che do thu cong)...
 cd /d "%ROOT%\parent-app"
-"%VENV_PY%" -m ogk_infra.windows_service --startup auto install
-sc failure OGKAgentService reset= 86400 actions= restart/5000/restart/5000/restart/10000
+"%VENV_PY%" -m ogk_infra.windows_service --startup manual install
 
 echo.
 echo Cai dat hoan tat! Bay gio ban co the chay Start-OGK.bat.
