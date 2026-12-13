@@ -1,0 +1,8 @@
+{
+  "server_url": "https://127.0.0.1:8443/api/v1",
+  "device_id": "2",
+  "access_token": "eyJjaWQiOjIsImV4cCI6MTc5NjU2Mzc4OCwianRpIjoiNjkxOWVhMDZhNDcwOTU3ZSIsInN1YiI6MiwidHlwIjoiYWNjZXNzIn0.unsS5By_zeiO1uSKPvROW3s8l4iSAm9JIB-iPJzT3cA",
+  "refresh_token": "8ZUjh2k2iNeX_Btn1nZ4hWwSpcctEQZDYRp_j5W1KIaDF9dBpwqcbxnU_ByrzbX1",
+  "hmac_secret": "75a51f9cb1651951e0b6d32ba22b0c64dce1618c0676e2ed1e970a2b6a08069d",
+  "pairing_code": "SNK6BYXQ"
+}

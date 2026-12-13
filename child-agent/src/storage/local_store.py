@@ -39,11 +39,18 @@ class LocalCryptoManager:
             raise RuntimeError("Môi trường Windows yêu cầu pywin32 (win32crypt) cho DPAPI.")
 
         if self.key_path.exists():
-            protected_blob = self.key_path.read_bytes()
-            _, dek = win32crypt.CryptUnprotectData(
-                protected_blob, APP_ENTROPY, None, None, 0
-            )
-            return dek
+            try:
+                protected_blob = self.key_path.read_bytes()
+                _, dek = win32crypt.CryptUnprotectData(
+                    protected_blob, APP_ENTROPY, None, None, 0
+                )
+                return dek
+            except Exception:
+                # Khóa DPAPI cũ thuộc tài khoản Windows khác hoặc bị hỏng -> tạo khóa mới
+                try:
+                    self.key_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
         # Sinh khóa mới và bảo vệ bằng DPAPI flags=0 (gắn với ngữ cảnh tài khoản SYSTEM)
         dek = secrets.token_bytes(32)
@@ -67,10 +74,10 @@ class LocalCryptoManager:
         return plaintext.decode("utf-8")
 
 
-def enforce_windows_acl(target_dir: Path) -> None:
-    """Thiết lập ACL trên ProgramData: chỉ SYSTEM và Administrators được quyền ghi."""
+def enforce_windows_acl(target_dir: Path, token_file: Optional[Path] = None) -> None:
+    """Thiết lập ACL trên ProgramData: chỉ SYSTEM và Administrators được quyền ghi.
+    Nếu truyền token_file (ipc_token.txt), giữ quyền chỉ-đọc (R) cho Authenticated Users để Tray UI kết nối IPC."""
     target_dir.mkdir(parents=True, exist_ok=True)
-    # Tắt kế thừa (/inheritance:r), chỉ cấp Full Control cho SYSTEM và Administrators
     cmd = [
         "icacls",
         str(target_dir),
@@ -82,6 +89,18 @@ def enforce_windows_acl(target_dir: Path) -> None:
     res = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if res.returncode != 0:
         raise PermissionError(f"Không thể áp đặt Windows ACL: {res.stderr.strip()}")
+    if token_file and token_file.exists():
+        subprocess.run(
+            ["icacls", str(target_dir), "/grant", "*S-1-5-11:(X)"],
+            capture_output=True, text=True, check=False,
+        )
+        subprocess.run(
+            [
+                "icacls", str(token_file), "/inheritance:r", "/grant:r",
+                "*S-1-5-18:F", "*S-1-5-32-544:F", "*S-1-5-11:R",
+            ],
+            capture_output=True, text=True, check=False,
+        )
 
 
 @dataclass(frozen=True)
@@ -97,6 +116,7 @@ class LocalStorage:
         "app_start", "app_stop", "domain_query", "blocked_app",
         "blocked_domain", "quota_warning", "locked",
         "unlock_request", "override_granted",
+        "clock_tamper", "screen_time",
     }
 
     def __init__(self, db_path: Path, crypto: LocalCryptoManager) -> None:

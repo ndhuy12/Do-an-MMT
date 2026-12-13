@@ -87,6 +87,10 @@ class OGKTrayApp:
                 )
                 if resp.get("ok"):
                     data = resp.get("data", {})
+                    if data.get("revoked"):
+                        self.stop_event.set()
+                        self.ui_queue.put(("device_revoked", None))
+                        break
                     self.service_connected = True
                     self.remaining_sec = int(data.get("remaining_sec", 0))
                     self.icon.title = f"OGK - Còn lại: {_format_duration(self.remaining_sec)}"
@@ -109,6 +113,13 @@ class OGKTrayApp:
                 self._show_extra_time_dialog()
             elif kind == "block_notice":
                 self._show_block_notice(payload)
+            elif kind == "device_revoked":
+                try:
+                    self.icon.stop()
+                except Exception:
+                    pass
+                self.root.quit()
+                return
             elif kind == "show_about":
                 messagebox.showinfo(
                     "OGK — Công cụ đồng hành",
