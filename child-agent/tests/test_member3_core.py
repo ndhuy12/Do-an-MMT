@@ -154,3 +154,54 @@ def test_aes_gcm_tamper_detection_and_anti_stalkerware_watchdog(tmp_path: Path):
     assert wd.is_monitoring_permitted(has_active_user_session=True) is True
     now[0] += 35.0  # Không có ack từ Tray UI sau 35s
     assert wd.is_monitoring_permitted(has_active_user_session=True) is False
+
+
+def test_per_day_quota_and_policy_replay_and_pin_rejection(tmp_path: Path):
+    """Kiểm thử F1 (quota theo từng thứ), F4 (chống replay policy cũ) và F5 (từ chối sai mã ghim SPKI)."""
+    import hashlib
+    import hmac as _hmac
+    from sync.tls_pinning import PinMismatchError, verify_ssl_object_pin
+
+    # 1. Quota riêng theo từng ngày trong tuần
+    src = FakeClockSource()
+    clock = TrustedClock(monotonic_fn=lambda: src.mono, wall_fn=lambda: src.wall)
+    pol = TimePolicy(
+        "pol-7d",
+        weekday_quota_sec=3600,
+        weekend_quota_sec=7200,
+        schedule_matrix=_allow_all_matrix(),
+        daily_quotas_sec=[600, 900, 1200, 1500, 1800, 2400, 3000],
+    )
+    eng = ScreenTimeEngine(clock, pol)
+    wd = eng._local_dt().weekday()
+    assert eng._daily_quota_sec() == pol.daily_quotas_sec[wd]
+
+    # 2. Chống phát lại phiên bản chính sách cũ hơn (replay)
+    crypto = LocalCryptoManager(tmp_path / "k2.bin", env_fallback_key=secrets.token_hex(32))
+    store = LocalStorage(tmp_path / "agent2.db", crypto)
+    secret_hex = "ab" * 32
+    old_doc = {"policy_version": 2, "quota_min": [120] * 7}
+    sig = _hmac.new(
+        bytes.fromhex(secret_hex),
+        json.dumps(old_doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+    def mock_handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/policy":
+            return httpx.Response(200, json={"policy": old_doc, "signature": sig})
+        return httpx.Response(404)
+
+    client = httpx.Client(transport=httpx.MockTransport(mock_handler))
+    worker = SyncWorker("https://lab.local", "dev-1", secret_hex.encode("ascii"), store, clock, lambda p: None, client)
+    worker.current_policy_version = 5
+    with pytest.raises(ValueError, match="phát lại"):
+        worker._pull_and_verify_policy()
+
+    # 3. Từ chối chứng chỉ sai mã ghim SPKI-SHA256
+    class _FakeSSL:
+        def getpeercert(self, binary_form=False):
+            return b""
+
+    with pytest.raises(PinMismatchError):
+        verify_ssl_object_pin(_FakeSSL(), "expected-pin-base64")

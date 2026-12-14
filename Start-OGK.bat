@@ -16,17 +16,22 @@ if not exist "%VENV_PY%" (
     exit /b 1
 )
 
-powershell -WindowStyle Hidden -Command "Start-Process -FilePath '%VENV_PY%' -WorkingDirectory '%ROOT%\backend-server' -ArgumentList '-m','uvicorn','app.main:app','--host','127.0.0.1','--port','8443','--ssl-keyfile','.\key.pem','--ssl-certfile','.\cert.pem' -RedirectStandardOutput '%ROOT%\server.log' -RedirectStandardError '%ROOT%\server_err.log' -WindowStyle Hidden"
+powershell -WindowStyle Hidden -Command "Start-Process -FilePath '%VENV_PY%' -WorkingDirectory '%ROOT%\backend-server\ogk-server' -ArgumentList '-m','uvicorn','app.main:app','--host','127.0.0.1','--port','8443','--ssl-keyfile','certs\server.key','--ssl-certfile','certs\server.crt' -RedirectStandardOutput '%ROOT%\server.log' -RedirectStandardError '%ROOT%\server_err.log' -WindowStyle Hidden"
 
 timeout /t 4 /nobreak >nul
 
 "%VENV_PY%" "%ROOT%\pair_helper.py"
 
 cd /d "%ROOT%\child-agent\src"
+REM Cap nhat lai binPath cua service (ban cu tro vao .venv\pythonservice.exe thieu python3xx.dll -> khong chay)
+"%VENV_PY%" .\main_service.py --startup auto update >nul 2>&1
+if errorlevel 1 "%VENV_PY%" .\main_service.py --startup auto install
 "%VENV_PY%" .\main_service.py restart --wait 10
 
+REM OGKAgent da nhung san InfraEngine (DNS Proxy :53). Dung OGKAgentService de tranh 2 tien trinh cung chiem cong 53.
 cd /d "%ROOT%\parent-app"
-"%VENV_PY%" -m ogk_infra.windows_service restart
+"%VENV_PY%" -m ogk_infra.windows_service stop >nul 2>&1
+sc config OGKAgentService start= demand >nul 2>&1
 
 ipconfig /flushdns >nul 2>&1
 
