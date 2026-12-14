@@ -24,8 +24,8 @@ timeout /t 4 /nobreak >nul
 
 cd /d "%ROOT%\child-agent\src"
 REM Cap nhat lai binPath cua service (ban cu tro vao .venv\pythonservice.exe thieu python3xx.dll -> khong chay)
-"%VENV_PY%" .\main_service.py --startup auto update >nul 2>&1
-if errorlevel 1 "%VENV_PY%" .\main_service.py --startup auto install
+"%VENV_PY%" .\main_service.py --startup manual update >nul 2>&1
+if errorlevel 1 "%VENV_PY%" .\main_service.py --startup manual install
 "%VENV_PY%" .\main_service.py restart --wait 10
 
 REM OGKAgent da nhung san InfraEngine (DNS Proxy :53). Dung OGKAgentService de tranh 2 tien trinh cung chiem cong 53.

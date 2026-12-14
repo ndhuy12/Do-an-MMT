@@ -53,9 +53,9 @@ if "%HAS_UV%"=="1" (
 
 echo [3/4] Dang cai dat Service OGKAgent (child-agent)...
 cd /d "%ROOT%\child-agent\src"
-"%VENV_PY%" .\main_service.py --startup auto install
-if errorlevel 1 "%VENV_PY%" .\main_service.py --startup auto update
-sc failure OGKAgent reset= 86400 actions= restart/5000/restart/5000/restart/10000
+"%VENV_PY%" .\main_service.py --startup manual install
+if errorlevel 1 "%VENV_PY%" .\main_service.py --startup manual update
+sc config OGKAgent start= demand
 
 echo [4/4] Vo hieu hoa Service OGKAgentService cu (tranh trung cong DNS 53 voi OGKAgent)...
 REM OGKAgent (child-agent) da nhung san InfraEngine: DNS Proxy :53 + ProcessGuard + DNS Lock.
