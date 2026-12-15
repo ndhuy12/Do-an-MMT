@@ -215,6 +215,24 @@ def _disable_udp_connreset(sock: socket.socket) -> None:
         pass
 
 
+def _set_exclusive_bind(sock: socket.socket) -> None:
+    """Chiem cong DNS doc quyen.
+
+    Tren Windows, SO_REUSEADDR cho phep tien trinh KHAC bind de len cung 127.0.0.1:53 va
+    "cuop" goi tin (vd. 2 service OGKAgent + OGKAgentService cung chay) -> chinh sach chan
+    web ap dung khong on dinh. Dung SO_EXCLUSIVEADDRUSE de instance thu hai bind that bai ro rang.
+    """
+    excl = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+    if excl is not None:
+        try:
+            sock.setsockopt(socket.SOL_SOCKET, excl, 1)
+            return
+        except OSError:
+            pass
+    if not hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+
+
 class LocalDNSProxy:
     def __init__(
         self,
@@ -254,7 +272,7 @@ class LocalDNSProxy:
         if self._running:
             return
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        _set_exclusive_bind(self._sock)
         _disable_udp_connreset(self._sock)
         self._sock.bind(self.bind_addr)
         self._sock.settimeout(0.5)
@@ -262,7 +280,7 @@ class LocalDNSProxy:
         if self.bind_addr[0] in ("127.0.0.1", "0.0.0.0"):
             try:
                 sock6 = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM)
-                sock6.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                _set_exclusive_bind(sock6)
                 _disable_udp_connreset(sock6)
                 sock6.bind(("::1", self.actual_port))
                 sock6.settimeout(0.5)

@@ -128,4 +128,40 @@
   </div>
 </form>
 {% endif %}
+<script>
+(function () {
+  let lastSig = null;
+  let pendingReload = false;
+  function isTyping() {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    const nameInput = document.querySelector('input[name="name"]');
+    return !!(nameInput && nameInput.value.trim().length > 0);
+  }
+  async function checkState() {
+    if (document.visibilityState !== 'visible') return;
+    try {
+      const r = await fetch('/api/ui/state', { credentials: 'same-origin', cache: 'no-store' });
+      if (!r.ok) return;
+      const data = await r.json();
+      if (lastSig === null) {
+        lastSig = data.sig;
+        return;
+      }
+      if (data.sig !== lastSig) {
+        lastSig = data.sig;
+        pendingReload = true;
+      }
+      if (pendingReload && !isTyping()) {
+        pendingReload = false;
+        location.reload();
+      }
+    } catch (_) {}
+  }
+  checkState();
+  setInterval(checkState, 3000);
+})();
+</script>
 {% endblock %}

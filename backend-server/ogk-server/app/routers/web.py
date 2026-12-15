@@ -3,7 +3,7 @@ import json
 import secrets
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import delete, select
@@ -364,6 +364,63 @@ def audit_page(child_id: int, request: Request, user: User = Depends(current_use
             groups.append({"label": label, "items": []})
         groups[-1]["items"].append({**info, "time": _fmt_local(r.ts, "%H:%M"), "ip": r.ip, "code": r.action})
     return render(request, "audit.html", user=user, child=child, groups=groups, total=len(rows))
+
+
+@router.get("/api/ui/state")
+def ui_dashboard_state(response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Trả về chữ ký trạng thái trang chủ để tự động cập nhật khi có thiết bị ghép đôi / trực tuyến / xin thêm giờ."""
+    import hashlib
+    response.headers["Cache-Control"] = "no-store"
+    children = list(db.execute(visible_children(user).order_by(Child.id)).scalars())
+    ids = [c.id for c in children]
+    devices = list(db.execute(select(Device).where(Device.child_id.in_(ids), Device.revoked.is_(False))
+                              .order_by(Device.id)).scalars()) if ids else []
+    reqs = list(db.execute(select(ExtraTimeRequest.id).where(
+        ExtraTimeRequest.child_id.in_(ids), ExtraTimeRequest.status == "pending")
+        .order_by(ExtraTimeRequest.id)).scalars()) if ids else []
+    snapshot = {
+        "children": ids,
+        "devices": [
+            [d.id, d.child_id, d.name, hub.is_online(d.id), d.policy_version, d.used_sec_today // 60]
+            for d in devices
+        ],
+        "reqs": reqs,
+    }
+    sig = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode("utf-8")).hexdigest()[:24]
+    return {"sig": sig}
+
+
+@router.get("/api/ui/children/{child_id}/state")
+def ui_child_state(child_id: int, response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Trả về chữ ký trạng thái chi tiết của một hồ sơ con (tách phần chính & phần hoạt động)."""
+    import hashlib
+    response.headers["Cache-Control"] = "no-store"
+    child = get_child_or_404(db, user, child_id)
+    pol = services.latest_policy(db, child.id)
+    devices = services.active_devices(db, child.id)
+    reqs = list(db.execute(select(ExtraTimeRequest.id).where(
+        ExtraTimeRequest.child_id == child.id, ExtraTimeRequest.status == "pending")
+        .order_by(ExtraTimeRequest.id)).scalars())
+    dev_sig_data = [
+        [d.id, d.name, hub.is_online(d.id), d.policy_version, d.used_sec_today // 60]
+        for d in sorted(devices, key=lambda x: x.id)
+    ]
+    core_data = {
+        "policy_version": pol.version if pol else 0,
+        "devices": dev_sig_data,
+        "reqs": reqs,
+    }
+    top_apps = services.top_subjects(db, child.id, "app_stop")
+    top_domains = services.top_subjects(db, child.id, "domain_query")
+    activity_data = {
+        "top_apps": [[a["subject"], a["value"]] for a in top_apps],
+        "top_domains": [[a["subject"], a["value"]] for a in top_domains],
+    }
+    return {
+        "devices": hashlib.sha256(json.dumps(dev_sig_data, sort_keys=True).encode("utf-8")).hexdigest()[:24],
+        "core": hashlib.sha256(json.dumps(core_data, sort_keys=True).encode("utf-8")).hexdigest()[:24],
+        "activity": hashlib.sha256(json.dumps(activity_data, sort_keys=True).encode("utf-8")).hexdigest()[:24],
+    }
 
 
 @router.get("/healthz")

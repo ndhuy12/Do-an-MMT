@@ -216,7 +216,7 @@ def top_subjects(db: Session, child_id: int, ev_type: str, limit: int = 10, days
     since = int(time.time()) - days * 86400
     metric = func.sum(Event.duration_sec) if ev_type == "app_stop" else func.count(Event.id)
     rows = db.execute(select(Event.subject, metric.label("v")).where(
-        Event.child_id == child_id, Event.type == ev_type, Event.ts >= since)
+        Event.child_id == child_id, Event.type == ev_type, Event.ts >= since, Event.subject != "")
         .group_by(Event.subject).order_by(metric.desc()).limit(limit)).all()
     mx = max([r.v or 0 for r in rows] + [1])
     return [{"subject": r.subject, "value": r.v or 0, "pct": round((r.v or 0) * 100 / mx),

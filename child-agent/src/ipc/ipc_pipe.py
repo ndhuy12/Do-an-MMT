@@ -98,46 +98,63 @@ class NamedPipeIPCServer:
 
      sa = _build_pipe_security_attributes()
      while not self._stop_event.is_set():
-         handle = win32pipe.CreateNamedPipe(
-             PIPE_NAME,
-             win32pipe.PIPE_ACCESS_DUPLEX,
-             win32pipe.PIPE_TYPE_BYTE | win32pipe.PIPE_READMODE_BYTE | win32pipe.PIPE_WAIT,
-             win32pipe.PIPE_UNLIMITED_INSTANCES,
-             MAX_MSG_BYTES,
-             MAX_MSG_BYTES,
-             5000,
-             sa,
-         )
          try:
-             try:
-                 win32pipe.ConnectNamedPipe(handle, None)
-             except pywintypes.error as exc:
-                 # 535 = ERROR_PIPE_CONNECTED (client đã nối trước khi gọi ConnectNamedPipe)
-                 if exc.winerror != 535:
-                     raise
-
-             req = self._read_framed_json(handle)
-
-             # Xác thực token cục bộ bằng constant-time comparison chống timing attack
-             client_token = str(req.get("token", ""))
-             if not hmac.compare_digest(client_token, self._token):
-                 self._write_framed_json(handle, {"ok": False, "error": "unauthorized"})
+             handle = win32pipe.CreateNamedPipe(
+                 PIPE_NAME,
+                 win32pipe.PIPE_ACCESS_DUPLEX,
+                 win32pipe.PIPE_TYPE_BYTE | win32pipe.PIPE_READMODE_BYTE | win32pipe.PIPE_WAIT,
+                 win32pipe.PIPE_UNLIMITED_INSTANCES,
+                 MAX_MSG_BYTES,
+                 MAX_MSG_BYTES,
+                 5000,
+                 sa,
+             )
+         except Exception:
+             # Không để luồng IPC chết hẳn (Tray sẽ mất kết nối vĩnh viễn) -> thử lại
+             time.sleep(1.0)
+             continue
+         try:
+             win32pipe.ConnectNamedPipe(handle, None)
+         except pywintypes.error as exc:
+             # 535 = ERROR_PIPE_CONNECTED (client đã nối trước khi gọi ConnectNamedPipe)
+             if exc.winerror != 535:
+                 try:
+                     win32file.CloseHandle(handle)
+                 except Exception:
+                     pass
                  continue
+         # Xử lý mỗi kết nối trên luồng riêng và tạo NGAY instance pipe kế tiếp:
+         # - yêu cầu chậm (vd. 'unlock_request' gọi lên Server) không chặn nhịp tim của Tray;
+         # - không còn khoảng trống "không có instance nào" khiến client nhận lỗi FILE_NOT_FOUND/PIPE_BUSY.
+         threading.Thread(target=self._serve_one, args=(handle,), daemon=True).start()
 
-             resp = self._on_request(req)
-             self._write_framed_json(handle, {"ok": True, "data": resp})
-         except Exception as exc:
-             # Không để lỗi client hoặc lỗi xử lý nội bộ làm sập luồng IPC
-             try:
-                 self._write_framed_json(handle, {"ok": False, "error": str(exc)})
-             except Exception:
-                 pass
-         finally:
-             try:
-                 win32pipe.DisconnectNamedPipe(handle)
-             except Exception:
-                 pass
-             win32file.CloseHandle(handle)
+    def _serve_one(self, handle) -> None:
+        try:
+            req = self._read_framed_json(handle)
+
+            # Xác thực token cục bộ bằng constant-time comparison chống timing attack
+            client_token = str(req.get("token", ""))
+            if not hmac.compare_digest(client_token, self._token):
+                self._write_framed_json(handle, {"ok": False, "error": "unauthorized"})
+                return
+
+            resp = self._on_request(req)
+            self._write_framed_json(handle, {"ok": True, "data": resp})
+        except Exception as exc:
+            # Không để lỗi client hoặc lỗi xử lý nội bộ làm sập luồng IPC
+            try:
+                self._write_framed_json(handle, {"ok": False, "error": str(exc)})
+            except Exception:
+                pass
+        finally:
+            try:
+                win32pipe.DisconnectNamedPipe(handle)
+            except Exception:
+                pass
+            try:
+                win32file.CloseHandle(handle)
+            except Exception:
+                pass
 
     def stop(self) -> None:
         self._stop_event.set()

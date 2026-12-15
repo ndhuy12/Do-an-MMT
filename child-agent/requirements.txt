@@ -4,3 +4,5 @@ pywin32
 psutil
 requests
 websockets
+httpx>=0.27
+cryptography>=42

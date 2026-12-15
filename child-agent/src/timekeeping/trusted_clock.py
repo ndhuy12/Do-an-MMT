@@ -20,6 +20,7 @@ class TimePolicy:
     # Ma trận 7x48 (0=Thứ 2..6=Chủ nhật; 48 khung 30 phút). True = cho phép
     schedule_matrix: list[list[bool]]
     timezone_offset_sec: int = 7 * 3600  # UTC+7 mặc định
+    daily_quotas_sec: Optional[list[int]] = None  # Nếu đủ 7 ngày (T2..CN) thì ưu tiên theo đúng thứ trong tuần
 
 
 @dataclass
@@ -103,7 +104,10 @@ class ScreenTimeEngine:
 
     def _daily_quota_sec(self) -> int:
         wd = self._local_dt().weekday()  # 0..4 ngày thường, 5..6 cuối tuần
-        base = self.policy.weekend_quota_sec if wd >= 5 else self.policy.weekday_quota_sec
+        if self.policy.daily_quotas_sec and len(self.policy.daily_quotas_sec) == 7:
+            base = int(self.policy.daily_quotas_sec[wd])
+        else:
+            base = self.policy.weekend_quota_sec if wd >= 5 else self.policy.weekday_quota_sec
         return base + self.bonus_sec
 
     def _is_in_allowed_schedule(self) -> bool:

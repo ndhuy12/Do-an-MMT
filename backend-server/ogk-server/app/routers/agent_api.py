@@ -21,7 +21,8 @@ from ..security import (create_access_token, device_key, enroll_limiter, hash_to
 router = APIRouter(prefix="/api/v1", tags=["agent"])
 
 EVENT_TYPES = Literal["app_start", "app_stop", "domain_query", "blocked_app", "blocked_domain",
-                      "screen_time", "lock", "unlock", "clock_tamper", "tray_hidden", "agent_stop"]
+                      "screen_time", "lock", "unlock", "clock_tamper", "tray_hidden", "agent_stop",
+                      "quota_warning", "locked", "unlock_request", "override_granted"]
 
 
 class EnrollIn(BaseModel):

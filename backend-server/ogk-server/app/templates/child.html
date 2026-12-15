@@ -1252,6 +1252,71 @@
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   paintAll(); syncQuotaInputs(); renderLists();
+
+  /* ---------------- tự động cập nhật khi có thiết bị ghép đôi, xin thêm giờ, hoạt động mới ---------------- */
+  (function () {
+    const STATE_URL = '/api/ui/children/{{ child.id }}/state';
+    const loadedAt = Date.now();
+    let base = null;
+    let pendingCore = false;
+    let pendingDevices = false;
+    let pendingActivity = false;
+
+    function isBusyEditing() {
+      if (dirty) return true;
+      if (modal && modal.open) return true;
+      const el = document.activeElement;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return true;
+      return false;
+    }
+
+    function currentTab() {
+      return (location.hash && location.hash.slice(1)) || ($('f-tab') ? $('f-tab').value : 'tong-quan');
+    }
+
+    async function pollChildState() {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const r = await fetch(STATE_URL, { credentials: 'same-origin', cache: 'no-store' });
+        if (!r.ok) return;
+        const data = await r.json();
+        if (!base) {
+          base = data;
+          return;
+        }
+        if (data.devices !== base.devices) pendingDevices = true;
+        if (data.core !== base.core) pendingCore = true;
+        if (data.activity !== base.activity) pendingActivity = true;
+
+        if (isBusyEditing()) return;
+
+        // Nếu đang hiển thị mã ghép đôi: chỉ tải lại ngay khi thiết bị ghép đôi / đổi trạng thái xong
+        const showingPairCode = !!$('pair-code');
+        if (showingPairCode) {
+          if (pendingDevices) {
+            location.reload();
+          }
+          return;
+        }
+
+        if (pendingCore) {
+          location.reload();
+          return;
+        }
+
+        // Hoạt động (top apps / top domains) cập nhật nền nhẹ nhàng khi đang xem tab Hoạt động hoặc Tổng quan
+        if (pendingActivity && (Date.now() - loadedAt) >= 10000) {
+          const tab = currentTab();
+          if (tab === 'hoat-dong' || tab === 'tong-quan') {
+            location.reload();
+          }
+        }
+      } catch (_) {}
+    }
+
+    pollChildState();
+    setInterval(pollChildState, 3000);
+  })();
 })();
 </script>
 {% endblock %}

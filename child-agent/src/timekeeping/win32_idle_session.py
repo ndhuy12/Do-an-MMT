@@ -62,3 +62,35 @@ def is_console_session_active() -> bool:
         return state == 0  # WTSActive
     finally:
         wtsapi32.WTSFreeMemory(pp_buffer)
+
+
+def lock_active_user_session() -> bool:
+    """Khóa màn hình phiên người dùng đang hoạt động (từ cả LocalSystem Service lẫn console).
+    Dùng WTSDisconnectSession đưa phiên đang mở về màn hình khóa Windows mà không làm mất bài đang làm."""
+    session_id = get_active_console_session_id()
+    if session_id != 0xFFFFFFFF:
+        try:
+            if wtsapi32.WTSDisconnectSession(0, session_id, False):
+                return True
+        except Exception:
+            pass
+    try:
+        return bool(user32.LockWorkStation())
+    except Exception:
+        return False
+
+
+def get_foreground_process_name() -> str:
+    """Chạy ở phía Tray UI (User Session): trả về tên tệp .exe của cửa sổ đang hoạt động."""
+    try:
+        hwnd = user32.GetForegroundWindow()
+        if not hwnd:
+            return ""
+        pid = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if not pid.value:
+            return ""
+        import psutil
+        return (psutil.Process(pid.value).name() or "").strip()
+    except Exception:
+        return ""
