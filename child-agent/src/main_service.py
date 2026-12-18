@@ -1,5 +1,11 @@
+import ctypes
 import datetime as dt
 import json
+import os
+import secrets
+import shutil
+import site
+import subprocess
 import sys
 import threading
 import time
@@ -7,13 +13,23 @@ import traceback
 from pathlib import Path
 
 SRC_DIR = Path(__file__).resolve().parent
-PARENT_APP_DIR = SRC_DIR.parent.parent / "parent-app"
+REPO_ROOT_DIR = SRC_DIR.parent.parent
+PARENT_APP_DIR = REPO_ROOT_DIR / "parent-app"
+for _venv_sp in (
+    REPO_ROOT_DIR / ".venv" / "Lib" / "site-packages",
+    SRC_DIR.parent / ".venv" / "Lib" / "site-packages",
+):
+    if _venv_sp.is_dir():
+        site.addsitedir(str(_venv_sp))
+
 for _p in (str(SRC_DIR), str(PARENT_APP_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
 import httpx
+import pywintypes
 import servicemanager
+import win32api
 import win32event
 import win32service
 import win32serviceutil
@@ -26,8 +42,102 @@ from timekeeping.trusted_clock import LockDecision, ScreenTimeEngine, TimePolicy
 from timekeeping.win32_idle_session import is_console_session_active
 
 
-DATA_DIR = Path(r"C:\ProgramData\OGK")
+DATA_DIR = Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "OGK"
 IPC_TOKEN_PATH = DATA_DIR / "ipc_token.txt"
+
+
+def ensure_programdata_and_ipc_token() -> str:
+    """Đảm bảo thư mục ProgramData\\OGK, tệp ipc_token.txt và quyền đọc ACL cho Tray UI luôn tồn tại."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+    token = ""
+    if IPC_TOKEN_PATH.exists():
+        try:
+            token = IPC_TOKEN_PATH.read_text(encoding="utf-8").strip()
+        except OSError:
+            token = ""
+
+    if not token:
+        token = secrets.token_hex(32)
+        IPC_TOKEN_PATH.write_text(token, encoding="ascii")
+
+    is_elevated = False
+    if os.name == "nt":
+        try:
+            is_elevated = bool(ctypes.windll.shell32.IsUserAnAdmin())
+        except Exception:
+            is_elevated = False
+
+    if os.name == "nt" and is_elevated:
+        # Cấp quyền Read-Only trên ipc_token.txt cho Authenticated Users trước khi khóa thư mục cha
+        subprocess.run(
+            [
+                "icacls",
+                str(IPC_TOKEN_PATH),
+                "/inheritance:r",
+                "/grant:r",
+                "*S-1-5-18:F",
+                "*S-1-5-32-544:F",
+                "*S-1-5-11:R",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        # Khóa thư mục dữ liệu (SYSTEM & Administrators Full Control, Authenticated Users chỉ Traverse)
+        subprocess.run(
+            [
+                "icacls",
+                str(DATA_DIR),
+                "/inheritance:r",
+                "/grant:r",
+                "*S-1-5-18:(OI)(CI)F",
+                "*S-1-5-32-544:(OI)(CI)F",
+                "*S-1-5-11:(X)",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    return token
+
+
+def ensure_venv_service_dlls() -> None:
+    """Sao chép python3XX.dll, vcruntime*.dll và pywintypes3XX.dll vào .venv cạnh pythonservice.exe."""
+    if os.name != "nt":
+        return
+    exec_dir = Path(sys.exec_prefix)
+    if not exec_dir.is_dir():
+        return
+
+    dll_candidates: list[Path] = []
+    try:
+        py_dll = Path(win32api.GetModuleFileName(sys.dllhandle))
+        if py_dll.is_file():
+            dll_candidates.append(py_dll)
+            for pattern in ("python3.dll", "vcruntime*.dll"):
+                dll_candidates.extend(py_dll.parent.glob(pattern))
+    except Exception:
+        pass
+
+    try:
+        pyw_dll = Path(pywintypes.__file__)
+        if pyw_dll.is_file():
+            dll_candidates.append(pyw_dll)
+            dll_candidates.extend(pyw_dll.parent.glob("pythoncom*.dll"))
+    except Exception:
+        pass
+
+    for src in dll_candidates:
+        dst = exec_dir / src.name
+        if src.resolve() == dst.resolve():
+            continue
+        if not dst.exists():
+            try:
+                shutil.copy2(src, dst)
+            except OSError:
+                pass
 
 
 class OGKAgentService(win32serviceutil.ServiceFramework):
@@ -72,9 +182,9 @@ class OGKAgentService(win32serviceutil.ServiceFramework):
                     pass
 
     def _main_loop(self):
+        token = ensure_programdata_and_ipc_token()
         crypto = LocalCryptoManager(DATA_DIR / "dek.dpapi")
         storage = LocalStorage(DATA_DIR / "agent.db", crypto)
-        token = IPC_TOKEN_PATH.read_text(encoding="utf-8").strip()
 
         clock = TrustedClock()
         default_policy = TimePolicy(
@@ -263,4 +373,15 @@ class OGKAgentService(win32serviceutil.ServiceFramework):
 
 
 if __name__ == "__main__":
-    win32serviceutil.HandleCommandLine(OGKAgentService)
+    if len(sys.argv) == 1:
+        servicemanager.Initialize()
+        servicemanager.PrepareToHostSingle(OGKAgentService)
+        servicemanager.StartServiceCtrlDispatcher()
+    else:
+        if any(arg.lower() in ("install", "update") for arg in sys.argv[1:]):
+            ensure_venv_service_dlls()
+            try:
+                ensure_programdata_and_ipc_token()
+            except OSError:
+                pass
+        win32serviceutil.HandleCommandLine(OGKAgentService)
