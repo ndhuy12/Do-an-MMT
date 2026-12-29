@@ -17,7 +17,7 @@ OpenGuard Kids là hệ thống client–server giúp phụ huynh quản lý th�
 | `/agent` — Hạ tầng mạng và tiến trình | `parent-app/ogk_infra/` | Local DNS Proxy RFC 1035 tại `127.0.0.1:53` và `[::1]:53`, cây `ReverseDomainTrie` 217 tên miền thuộc 6 nhóm, cưỡng chế SafeSearch, chặn DoH và DoT ba lớp, khóa DNS mỗi 5 giây, `ProcessGuard` đối chiếu tên và mã băm SHA-256 |
 | `/tests` | `tests/`, `backend-server/ogk-server/tests/`, `child-agent/tests/`, `parent-app/tests/` | 80 bài kiểm thử tự động gồm 58 kiểm thử Server, 9 kiểm thử Child-Agent, 7 kiểm thử Hạ tầng và 6 kịch bản tích hợp đầu cuối; chạy hợp nhất bằng `run_all_tests.py` |
 | `/docs` | `docs/` | `PRIVACY.md`, `THREATMODEL.md`, `AI_USAGE.md`, `BaoCaoKyThuatMang.md`, `BaoCaoKyThuatMang.pdf`, `BaoCao.docx`, `domain_categories.csv`, `test_dataset_60.csv`, thư mục sơ đồ `diagrams_png/` và ảnh minh chứng `images/` |
-| Kịch bản vận hành | `Setup-OGK.bat`, `Start-OGK.bat`, `Stop-OGK.bat`, `Uninstall-OGK.bat` | Cài đặt môi trường ảo, sinh chứng chỉ TLS và mã ghim SPKI-SHA256, nạp dữ liệu mẫu, khởi động dịch vụ kèm cơ chế phục hồi và gỡ cài đặt có xác thực mật khẩu phụ huynh |
+| Kịch bản vận hành | `Setup-OGK.bat`, `Start-OGK.bat`, `Start-Server-LAN.bat`, `Start-Child-Agent.bat`, `Stop-OGK.bat`, `Uninstall-OGK.bat` | Cài đặt môi trường ảo, sinh chứng chỉ TLS và mã ghim SPKI-SHA256, nạp dữ liệu mẫu, khởi động 1 máy hoặc 2 máy qua LAN/VMware (`lan_helper.py`), và gỡ cài đặt có xác thực mật khẩu phụ huynh |
 
 ---
 
