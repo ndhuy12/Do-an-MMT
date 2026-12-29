@@ -1,0 +1,188 @@
+\documentclass[a4paper,12pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage[T5]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{indentfirst}
+\usepackage{subcaption}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{amsmath, amssymb}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\setlength{\parindent}{1.27cm}
+\setlength{\parskip}{6pt}
+\geometry{
+    a4paper,
+    left=30mm,
+    right=20mm,
+    top=20mm,
+    bottom=20mm
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\textit{AURA}}
+\lhead{PROPOSAL}
+\rfoot{Page \thepage}
+
+\begin{document}
+\pagenumbering{roman}
+
+\begin{titlepage}
+    \begin{tikzpicture}[remember picture, overlay]
+        \draw [line width=3pt]
+            ($ (current page.north west) + (2.0cm,-2.0cm) $)
+            rectangle
+            ($ (current page.south east) + (-1.5cm,2.0cm) $);
+        \draw [line width=0.5pt]
+            ($ (current page.north west) + (2.1cm,-2.1cm) $)
+            rectangle
+            ($ (current page.south east) + (-1.6cm,2.1cm) $);
+    \end{tikzpicture}
+
+    \begin{center}
+        \textbf{\large VIETNAM NATIONAL UNIVERSITY, HO CHI MINH CITY} \\
+        \textbf{\large UNIVERSITY OF SCIENCE} \\
+        \textbf{FACULTY OF INFORMATION TECHNOLOGY} \\
+        \vspace{2cm}
+        
+        \begin{center}
+            \includegraphics[width=5cm]{1.Logo chinh.png} 
+        \end{center}
+        \vspace{2cm}
+
+        \textbf{\large PROPOSAL: COMPUTATIONAL THINKING} \\
+        \vspace{0.5cm}
+        
+        \textbf{\fontsize{18pt}{0pt}\selectfont AURA} \\ 
+        \vspace{3cm}
+
+        \begin{table}[h]
+            \centering
+            \begin{tabular}{l l l}
+                \textbf{Instructor:} & Bùi Duy Đăng& \\
+                                     & Nguyễn Thanh Tình & \\
+                                     & Huỳnh Lâm Hải Đăng & \\[0.5cm] 
+                
+                \textbf{Group:}      & HCMUSAGI & \\[0.5cm] 
+                
+                \textbf{Members:}    & Trần Ngọc Quang & 25127129\\
+                                     & Trương Nguyễn Gia Linh & 25127088\\
+                                     & Nguyễn Gia Huy & 25127350\\
+                                     & Đặng Ngọc Dương & 25127038\\ &
+                                     Trần Tiến Đạt & 25127295 \\ 
+                \textbf{Class:}      & 25C01 & \\
+            \end{tabular}
+        \end{table}
+        
+        \vfill 
+        \textbf{HO CHI MINH CITY, 2026}
+    \end{center}
+\end{titlepage}
+
+\clearpage
+
+\section*{Acknowledgement}
+
+We would like to send our sincere thanks to our lecturers, \textbf{Mr. Lê Nhựt Nam}, \textbf{Mr. Nguyễn Thanh Tình}, and \textbf{Mr. Huỳnh Lâm Hải Đăng}. Thank you for your enthusiasm and for guiding us through the \textbf{Introduction to Information Technology} course. Your support helped us understand the subject better and successfully complete this project.
+
+We also want to thank the \textbf{University of Science (VNUHCM-US)} for providing a great learning environment during this semester.
+
+As first-year students, we have tried our best to finish this report. However, there might still be some inevitable mistakes due to our limited experience. We really appreciate your understanding and look forward to your feedback to improve ourselves.
+
+Thank you very much.
+
+\vspace{1cm}
+
+\noindent \textbf{Ziedonis Basaurus} \\
+Ho Chi Minh City, 2025
+\clearpage
+
+\setlength{\parskip}{0pt}
+\tableofcontents
+\clearpage
+\setlength{\parskip}{10pt}
+
+\pagenumbering{arabic}
+\onehalfspacing
+
+\section{Introduction and Historical Context}
+
+\subsection{Genesis and Evolution}
+The concept of Onion Routing was originally conceived in the mid-1990s by researchers at the United States Naval Research Laboratory (NRL), including mathematician Paul Syverson and computer scientists Michael G. Reed and David Goldschlag. Their primary motivation was not to protect civilian privacy, but to secure U.S. intelligence communications online. They realized that if a network is only used by the government, any traffic on it is immediately identifiable as sensitive. Therefore, to hide intelligence traffic effectively, they needed a system that carried traffic for a diverse group of people, blending government data with civilian data.
+
+In 2002, Roger Dingledine and Nick Mathewson launched Tor as the "second-generation" onion router, improving upon the original designs by adding features like Perfect Forward Secrecy and congestion control. In 2004, the code was released under a free license, and the Electronic Frontier Foundation (EFF) began funding the project. This transition from a military project to a non-profit, open-source initiative was crucial for its security model, as a diverse user base is the foundation of anonymity.
+
+\subsection{The Metadata Problem}
+The fundamental problem with the standard internet (TCP/IP) is that it is built for routing efficiency, not anonymity. Every data packet sent over the internet contains a header and a payload. While protocols like HTTPS (TLS/SSL) successfully encrypt the \textit{payload} (the content of the message), the \textit{header} remains visible to all routers and Internet Service Providers (ISPs) along the path.
+
+This header exposes the "5-tuple" of metadata: Source IP, Source Port, Destination IP, Destination Port, and Protocol. An adversary monitoring the network does not need to decrypt the message to know what is happening. By aggregating this metadata over time—analyzing who is talking to whom, when, and how much data is being transferred—statistical models can infer relationships, political affiliations, and personal habits with an accuracy rate exceeding 90\%. Tor was explicitly designed to separate the source of the traffic from its destination, thereby rendering this metadata useless for surveillance.
+
+\section{Network Infrastructure and Governance}
+
+\subsection{Directory Authorities: The Consensus Mechanism}
+The Tor network is decentralized, but it requires a coordination mechanism so that clients know which relays exist. This is the role of the Directory Authorities (DirAuths). There are currently nine trusted authorities located in diverse legal and physical jurisdictions (e.g., US, Europe). 
+
+These authorities do not control the traffic, but they vote on the state of the network. Every hour, they communicate with each other to agree on a list of running relays, their public keys, and their bandwidth capabilities. This agreed-upon document is called the "Consensus." When a Tor client starts up, it downloads this Consensus to ensure it has a verified, tamper-proof map of the network. This prevents an attacker from tricking a user into connecting to a fake network of malicious nodes.
+
+\subsection{Relay Taxonomy and Roles}
+The network is composed of thousands of volunteer servers called relays. These relays are not all equal; they are assigned specific "flags" based on their performance, stability, and uptime history.
+
+\textbf{Guard Nodes (Entry Relays):}
+The Guard node is the first hop in a Tor circuit and is the most critical component for the user's anonymity. It is the only machine in the entire network that knows the user's real IP address. To prevent an attack where an adversary runs many relays and waits for a user to randomly connect to one of them, Tor uses a mechanism called "Guard Pinning." A client will select a specific high-performance Guard and stick with it for several months. This significantly reduces the probability of a user eventually falling victim to a malicious entry node.
+
+\textbf{Middle Nodes:}
+The Middle node acts as a buffer between the Guard and the Exit. It serves a crucial function: it prevents the Guard (which knows the user) from communicating with the Exit (which knows the destination). The Middle node sees only encrypted ciphertext and knows only the IP address of the previous hop and the next hop. It has no knowledge of the circuit's origin or its final destination.
+
+\textbf{Exit Nodes:}
+The Exit node is the final hop where traffic leaves the Tor network and enters the open internet (the Clearnet). The Exit node decrypts the final layer of the onion and establishes a TCP connection to the target server (e.g., Google, Facebook). This is the most legally risky role for a volunteer, as any illicit activity performed by a Tor user will appear to originate from the Exit node's IP address. Consequently, Exit node operators often configure strict "Exit Policies" to block specific ports, such as SMTP (port 25) to prevent spam.
+
+\section{Data Encapsulation: The Cell Structure}
+
+\subsection{Why Fixed-Size Cells Matter}
+In normal internet traffic, packet sizes vary depending on the data; a keystroke sends a small packet, while an image download sends a large one. This variance allows attackers to fingerprint traffic patterns. Tor defeats this by standardizing all data into fixed-size units called "Cells."
+
+Historically 512 bytes and now 514 bytes in modern implementations, every Tor cell looks identical to a network observer. Whether a user is sending a short text message or a large file, the data is chopped or padded to fit exactly into these cells. This uniformity makes it extremely difficult for an attacker to determine the type of application being used inside the encrypted tunnel.
+
+\subsection{Cell Types and Commands}
+There are two primary categories of cells: Control Cells and Relay Cells. Control cells are interpreted by the immediate node receiving them and are used to manage the link (e.g., the \texttt{CREATE2} command to establish a new circuit key). 
+
+In contrast, Relay cells carry the actual end-to-end data stream. These cells contain an additional header hidden inside the encryption payload, which includes a "Digest." This Digest is a running cryptographic hash of all data exchanged so far. It serves as an integrity check mechanism. If a malicious node attempts to modify a cell (a tagging attack) to trace it, the hash check will fail at the next hop, causing the circuit to be immediately destroyed.
+
+\section{Cryptography and Circuit Construction}
+
+\subsection{The Telescoping Circuit Building Process}
+Tor does not build a path to the destination all at once. Instead, it uses a technique called "telescoping," where the circuit is extended one hop at a time. This ensures that no single node knows the entire path.
+
+First, the client performs a cryptographic handshake with a Guard node to establish a secure, encrypted tunnel. Once this tunnel is active, the client creates a request to extend the circuit to a Middle node. This request is encrypted with the Guard's key. The Guard receives the request, decrypts it, and sees an instruction to connect to a specific Middle node. The Guard then performs a handshake with the Middle node on behalf of the client. Crucially, the Guard acts only as a courier; it passes the cryptographic key material between the client and the Middle node without being able to read it. This process repeats for the Exit node, resulting in the client holding three distinct session keys, one for each hop.
+
+\subsection{Onion Routing Mechanics}
+The term "Onion Routing" is derived from the data structure used during transmission. Before sending a packet, the client wraps the data in layers of encryption, like the layers of an onion. The data is first encrypted with the Exit node's key, then the Middle node's key, and finally the Guard node's key.
+
+As the cell travels through the circuit, each relay "peels" off one layer of encryption. The Guard removes the outer layer and passes the result to the Middle. The Middle removes the next layer and passes it to the Exit. The Exit removes the final layer, revealing the original plaintext data (or the HTTPS request), which it then forwards to the destination server. This design ensures that each node can only read the instructions necessary to forward the packet to the next hop, maintaining strict compartmentalization of knowledge.
+
+\section{Onion Services and Censorship Resistance}
+
+\subsection{Hidden Services and the Rendezvous Protocol}
+Onion Services (formerly known as Hidden Services) allow publishers to offer content anonymously without revealing their physical IP address. This is achieved through a complex "Rendezvous Protocol." Instead of connecting directly, the client and the server meet at a neutral relay in the middle of the network, known as the Rendezvous Point.
+
+The process involves the service publishing a "Descriptor" to the directory system, which contains its public key and a list of "Introduction Points." When a client wants to connect, it picks a Rendezvous Point and informs the service via an Introduction Point. Both parties then build a 3-hop circuit to the Rendezvous Point. When these two circuits are spliced together, the result is a 6-hop path. This ensures bi-directional anonymity: the client does not know where the server is, and the server does not know who the client is.
+
+\subsection{Evading Censorship with Pluggable Transports}
+Many authoritarian regimes attempt to block Tor by inspecting network traffic for the unique signature of the Tor TLS handshake. To counter this, Tor utilizes "Pluggable Transports." 
+
+The most common transport, \texttt{obfs4}, transforms Tor traffic into a stream of random, unidentifiable bytes, removing any recognizable headers. Another advanced technique is "Meek" (Domain Fronting), which hides Tor traffic inside an HTTPS connection to a major cloud provider like Microsoft Azure or Google. To the censor, it appears the user is simply browsing a harmless cloud service, making the traffic impossible to block without blocking the entire cloud infrastructure.
+
+\section{Conclusion}
+The Tor Protocol represents a sophisticated engineering solution to the problem of internet surveillance. By distributing trust across a volunteer network and utilizing layered cryptography, it breaks the link between a user's identity and their activity. While it is not a perfect system and faces challenges from theoretical confirmation attacks and network congestion, Tor remains the most robust and widely deployed tool for digital anonymity in existence today. Its continuous evolution, from the original naval research to the modern censorship-resistant ecosystem, highlights the ongoing arms race between privacy technology and mass surveillance.
+
+\end{document}

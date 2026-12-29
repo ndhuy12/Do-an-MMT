@@ -23,6 +23,10 @@ DOH_CANARY_AND_ENDPOINTS: set[str] = {
     "doh.cleanbrowsing.org",
     "dns.alidns.com",
     "doh.pub",
+    "dns.mullvad.net",
+    "doh.dns.sb",
+    "dns.twnic.tw",
+    "doh.applied-privacy.net",
 }
 
 # 2. Ánh xạ công cụ tìm kiếm sang CNAME + IPv4 SafeSearch
@@ -116,6 +120,41 @@ PUBLIC_TEST_50_BLOCK_DOMAINS: list[str] = (
 
 # Bộ 20 tên miền giáo dục chuẩn (dùng kiểm thử 0% dương tính giả)
 PUBLIC_TEST_20_EDU_DOMAINS: list[str] = DEFAULT_CATEGORY_DOMAINS["education"][:20]
+
+# Bộ 60 tên miền kiểm thử theo đúng Phụ lục DoAn01.docx (20 Giáo dục, 10 Giải trí, 8 MXH, 7 Game, 5 DoH, 10 Mô phỏng chặn)
+APPENDIX_60_TEST_DOMAINS: dict[str, list[str]] = {
+    "education": DEFAULT_CATEGORY_DOMAINS["education"][:20],
+    "entertainment": DEFAULT_CATEGORY_DOMAINS["entertainment"][:10],
+    "social": DEFAULT_CATEGORY_DOMAINS["social"][:8],
+    "games": DEFAULT_CATEGORY_DOMAINS["games"][:7],
+    "doh_endpoints": [
+        "use-application-dns.net",
+        "dns.google",
+        "cloudflare-dns.com",
+        "dns.quad9.net",
+        "mozilla.cloudflare-dns.com",
+    ],
+    "simulated_block": DEFAULT_CATEGORY_DOMAINS["inappropriate"][:10],
+}
+
+_MULTI_PART_TLDS: set[str] = {
+    "com.vn", "edu.vn", "gov.vn", "org.vn", "net.vn", "ac.vn",
+    "co.uk", "ac.uk", "gov.uk", "org.uk", "com.au", "edu.au",
+    "co.jp", "ne.jp", "or.jp", "com.sg", "edu.sg", "com.tw",
+}
+
+
+def extract_second_level_domain(domain: str) -> str:
+    """Chuẩn hóa về tên miền cấp hai (eTLD+1) theo yêu cầu mục F3 (không ghi URL đầy đủ hay subdomain sâu)."""
+    clean = str(domain or "").strip().lower().rstrip(".")
+    if not clean or "." not in clean:
+        return clean
+    parts = [p for p in clean.split(".") if p]
+    if len(parts) <= 2:
+        return ".".join(parts)
+    if ".".join(parts[-2:]) in _MULTI_PART_TLDS and len(parts) >= 3:
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
 
 
 class TrieNode:

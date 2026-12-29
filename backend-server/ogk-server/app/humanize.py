@@ -99,6 +99,21 @@ def diff_policy(old: dict, new: dict) -> list[str]:
         out.append("Tự đóng ứng dụng khi hết giờ: " + ("đã bật" if new["auto_close"] else "đã tắt"))
     if "warn_sec" in new and old.get("warn_sec", 60) != new["warn_sec"]:
         out.append(f"Báo trước khi đóng ứng dụng: {new['warn_sec']} giây" if new["warn_sec"] else "Đóng ứng dụng ngay, không báo trước")
+    ob, nb = old.get("app_group_budgets") or {}, new.get("app_group_budgets") or {}
+    for k, v in nb.items():
+        if ob.get(k) != v:
+            lbl = CAT_LABELS.get(k, k)
+            old_str = "không giới hạn" if ob.get(k) == 0 else (fmt_minutes(ob[k]) if k in ob else "—")
+            new_str = "không giới hạn" if v == 0 else fmt_minutes(v)
+            out.append(f"Ngân sách nhóm «{lbl}»: {old_str} → {new_str}")
+    oal = {a.get("name") or a.get("sha256", "")[:8] for a in old.get("allowed_apps") or []}
+    nal = {a.get("name") or a.get("sha256", "")[:8] for a in new.get("allowed_apps") or []}
+    if nal - oal:
+        out.append(f"Thêm ứng dụng luôn cho phép: {_list_names(sorted(nal - oal))}")
+    if oal - nal:
+        out.append(f"Bỏ khỏi danh sách luôn cho phép: {_list_names(sorted(oal - nal))}")
+    if "eye_break_20_20_20" in new and old.get("eye_break_20_20_20", True) != new["eye_break_20_20_20"]:
+        out.append("Nhắc nghỉ mắt 20-20-20: " + ("đã bật" if new["eye_break_20_20_20"] else "đã tắt"))
     return out
 
 
@@ -143,6 +158,24 @@ def describe(action: str, actor: str, child: str, old, new, devices: dict) -> di
         d.update(icon="Lệnh", tone="good", text=f"{who} đã cấp thêm {fmt_minutes(new.get('minutes', 0))} cho {child}.")
     elif action == "command.wipe_data":
         d.update(icon="Dữ liệu", tone="danger", text=f"{who} đã yêu cầu thiết bị của {child} xóa sạch dữ liệu lưu cục bộ.")
+    elif action == "command.pause_monitoring":
+        d.update(icon="Tạm nghỉ", tone="warn", text=f"{who} đã bật chế độ tạm nghỉ kiểm soát cho {child} trong {fmt_minutes(new.get('minutes', 120))}.")
+    elif action == "command.resume_monitoring":
+        d.update(icon="Tạm nghỉ", tone="good", text=f"{who} đã kết thúc chế độ tạm nghỉ và bật lại giám sát cho {child}.")
+    elif action == "device.uninstall":
+        d.update(icon="Gỡ cài đặt", tone="warn", text=f"{who} đã xác thực gỡ cài đặt hợp pháp trên thiết bị của {child}.")
+    elif action == "task.create":
+        d.update(icon="Nhiệm vụ", tone="info", text=f"{who} đã giao nhiệm vụ «{new.get('title', '')}» (thưởng +{new.get('bonus_minutes', 15)} phút) cho {child}.")
+    elif action == "task.submitted":
+        d.update(icon="Nhiệm vụ", tone="info", text=f"{child} báo đã hoàn thành nhiệm vụ «{new.get('title', '')}» và chờ duyệt thưởng.")
+    elif action == "task.approved":
+        d.update(icon="Nhiệm vụ", tone="good", text=f"{who} đã duyệt nhiệm vụ «{new.get('title', '')}» và thưởng +{new.get('bonus_minutes', 15)} phút cho {child}.")
+    elif action == "task.rejected":
+        d.update(icon="Nhiệm vụ", tone="warn", text=f"{who} chưa duyệt nhiệm vụ «{new.get('title', '')}» của {child}.")
+    elif action == "auth.2fa_enabled":
+        d.update(icon="Bảo mật", tone="good", text=f"{who} đã bật xác thực hai yếu tố (TOTP 2FA).")
+    elif action == "auth.2fa_disabled":
+        d.update(icon="Bảo mật", tone="warn", text=f"{who} đã tắt xác thực hai yếu tố (TOTP 2FA).")
     elif action == "request.extra_time":
         reason = f" Lý do: «{new['reason']}»." if new.get("reason") else ""
         d.update(icon="Yêu cầu", text=f"{child} xin thêm {fmt_minutes(new.get('minutes', 0))}.{reason}")

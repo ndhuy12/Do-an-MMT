@@ -11,9 +11,21 @@ import os
 import time
 from typing import Callable
 
-import psutil
+try:
+    import psutil
+except ImportError:
+    psutil = None  # type: ignore[assignment]
 
 from .dns_proxy import PolicySnapshot
+
+# Ánh xạ nhóm ứng dụng phổ biến để áp dụng ngân sách theo nhóm (F1 - Nên có)
+APP_GROUP_MAP: dict[str, str] = {
+    "robloxplayerbeta.exe": "games", "roblox.exe": "games", "steam.exe": "games",
+    "epicgameslauncher.exe": "games", "leagueclient.exe": "games", "valorant.exe": "games",
+    "minecraftlauncher.exe": "games", "genshinimpact.exe": "games", "garena.exe": "games",
+    "discord.exe": "social", "zalo.exe": "social", "telegram.exe": "social",
+    "spotify.exe": "entertainment", "netflix.exe": "entertainment",
+}
 
 # Danh sách trắng tiến trình hệ thống tối quan trọng của Windows
 SYSTEM_WHITELIST: set[str] = {
@@ -63,9 +75,19 @@ class ProcessGuard:
         """Quét một vòng toàn bộ tiến trình đang chạy.
         Trả về danh sách các tiến trình vừa bị buộc dừng (terminated).
         """
-        blocked_rules = self.policy.blocked_apps
+        if psutil is None:
+            return []
+
+        with self.policy._lock:
+            blocked_rules = list(self.policy.blocked_apps)
+            allowed_rules = list(getattr(self.policy, "allowed_apps", []))
+            auto_close = bool(getattr(self.policy, "auto_close", True))
+            exhausted_groups = set(getattr(self.policy, "exhausted_groups", set()))
+
         blocked_names = {r["name"].lower() for r in blocked_rules if r.get("name")}
         blocked_hashes = {r["sha256"].lower() for r in blocked_rules if r.get("sha256")}
+        allowed_names = {r["name"].lower() for r in allowed_rules if r.get("name")}
+        allowed_hashes = {r["sha256"].lower() for r in allowed_rules if r.get("sha256")}
 
         now_mono = time.monotonic()
         current_pids: set[int] = set()
@@ -89,19 +111,30 @@ class ProcessGuard:
                 if name_low in SYSTEM_WHITELIST:
                     continue
 
+                # Danh sách cho phép (Allowlist) ưu tiên hơn danh sách chặn (F2)
+                if name_low in allowed_names:
+                    continue
+                exe_hash = ""
+                if allowed_hashes or blocked_hashes:
+                    exe_hash = self.compute_exe_sha256(info.get("exe"))
+                if exe_hash and exe_hash in allowed_hashes:
+                    continue
+
                 matched_reason = ""
                 if name_low in blocked_names:
                     matched_reason = f"Trùng tên ứng dụng bị chặn ({name})"
-                elif blocked_hashes:
-                    exe_hash = self.compute_exe_sha256(info.get("exe"))
-                    if exe_hash and exe_hash in blocked_hashes:
-                        matched_reason = (
-                            f"Trùng mã băm SHA-256 ({exe_hash[:12]}...) dù đổi tên thành {name}"
-                        )
+                elif exe_hash and exe_hash in blocked_hashes:
+                    matched_reason = (
+                        f"Trùng mã băm SHA-256 ({exe_hash[:12]}...) dù đổi tên thành {name}"
+                    )
+                elif exhausted_groups and APP_GROUP_MAP.get(name_low) in exhausted_groups:
+                    grp = APP_GROUP_MAP[name_low]
+                    matched_reason = f"Đã hết ngân sách thời gian riêng cho nhóm ứng dụng '{grp}'"
 
                 if matched_reason:
-                    proc.terminate()
-                    killed.append({"pid": str(pid), "name": name, "reason": matched_reason})
+                    if auto_close:
+                        proc.terminate()
+                        killed.append({"pid": str(pid), "name": name, "reason": matched_reason})
                     if self.on_event_fn:
                         self.on_event_fn("blocked_app", name, 0, matched_reason)
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):

@@ -1,4 +1,5 @@
-"""Phụ thuộc dùng chung: phiên đăng nhập, CSRF, RBAC chống IDOR, xác thực thiết bị."""
+"""Phụ thuộc dùng chung: phiên đăng nhập (có hủy phía máy chủ), CSRF, RBAC chống IDOR, xác thực thiết bị."""
+from datetime import timedelta
 import hmac
 import secrets
 
@@ -6,8 +7,9 @@ from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
+from . import config
 from .db import get_db
-from .models import Child, Device, RevokedDevice, User
+from .models import Child, Device, RevokedDevice, User, UserSession, utcnow
 from .security import verify_access_token
 
 
@@ -38,11 +40,39 @@ async def csrf_protect(request: Request):
         raise HTTPException(status_code=403, detail="CSRF token không hợp lệ")
 
 
-# ------------------------------------------------------------------ người dùng + RBAC
+# ------------------------------------------------------------------ người dùng + phiên máy chủ + RBAC
+def create_user_session(db: Session, user_id: int) -> str:
+    """Tạo phiên đăng nhập lưu phía máy chủ (hạn 12 giờ) để đăng xuất hủy được ngay lập tức."""
+    sid = secrets.token_urlsafe(32)
+    db.add(UserSession(
+        sid=sid,
+        user_id=user_id,
+        expires_at=utcnow() + timedelta(seconds=config.SESSION_MAX_AGE),
+        revoked=False,
+    ))
+    return sid
+
+
+def revoke_user_session(db: Session, sid: str | None) -> None:
+    if not sid:
+        return
+    sess = db.get(UserSession, sid)
+    if sess is not None and not sess.revoked:
+        sess.revoked = True
+
+
 def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     uid = request.session.get("uid")
-    user = db.get(User, uid) if uid else None
+    sid = request.session.get("sid")
+    if not uid or not sid:
+        raise HTTPException(status_code=303, headers={"Location": "/login"})
+    sess = db.get(UserSession, sid)
+    if sess is None or sess.revoked or sess.user_id != uid or sess.expires_at <= utcnow():
+        request.session.clear()
+        raise HTTPException(status_code=303, headers={"Location": "/login"})
+    user = db.get(User, uid)
     if not user:
+        request.session.clear()
         raise HTTPException(status_code=303, headers={"Location": "/login"})
     return user
 

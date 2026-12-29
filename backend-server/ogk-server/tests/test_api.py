@@ -367,3 +367,136 @@ def test_seven_day_chart_is_filled_from_heartbeat():
     assert r.status_code == 200, r.text
     page = c.get(f"/children/{child}").text
     assert "0 giờ 31 phút" in page or "31 phút" in page
+
+
+# ---------------------------------------------------------------- F5: hủy phiên phía máy chủ (12 giờ) + TOTP 2FA
+def test_logout_revokes_server_session_and_rejects_stolen_cookie():
+    c = new_client()
+    register_login(c)
+    # Lưu bản sao cookie trước khi đăng xuất (mô phỏng kẻ tấn công đánh cắp cookie)
+    stolen_cookie = c.cookies.get("ogk_session")
+    assert stolen_cookie
+    csrf = csrf_of(c.get("/").text)
+    assert c.post("/logout", data={"csrf_token": csrf}).status_code == 303
+    # Thử dùng lại cookie cũ sau khi đã đăng xuất -> PHẢI bị từ chối (303 về /login)
+    attacker = new_client()
+    attacker.cookies.set("ogk_session", stolen_cookie)
+    assert attacker.get("/").status_code == 303
+
+
+def test_totp_2fa_setup_and_login_flow():
+    c = new_client()
+    email, csrf = register_login(c)
+    page = c.get("/account/2fa").text
+    m = re.search(r"select-all\">([A-Z2-7]{20,})<", page)
+    assert m, "Phải hiển thị bí mật TOTP Base32"
+    secret = m.group(1)
+    code = security.totp_code(secret)
+    r = c.post("/account/2fa/enable", data={"code": code, "csrf_token": csrf})
+    assert r.status_code == 303 and "Da+bat" in r.headers["location"]
+
+    # Đăng nhập lại bằng trình duyệt mới: thiếu TOTP -> 401; đủ TOTP -> 303
+    c2 = new_client()
+    tok = csrf_of(c2.get("/login").text)
+    r_no_otp = c2.post("/login", data={"email": email, "password": PW, "csrf_token": tok})
+    assert r_no_otp.status_code == 401 and "2FA" in r_no_otp.text
+    r_ok = c2.post("/login", data={"email": email, "password": PW, "totp_code": security.totp_code(secret), "csrf_token": tok})
+    assert r_ok.status_code == 303
+
+
+# ---------------------------------------------------------------- F3: thống kê chặn, xuất CSV & PDF (chống IDOR)
+def test_blocked_stats_and_csv_pdf_report_export_with_idor_protection():
+    a, b = new_client(), new_client()
+    _, csrf_a = register_login(a)
+    _, _csrf_b = register_login(b)
+    child = make_child(a, csrf_a, name="Minh Khôi")
+    agent, enr, _ = enroll(a, csrf_a, child)
+    now = int(time.time())
+    agent.post("/api/v1/events", headers=auth(enr), json={"batch_id": "blk-batch-1", "events": [
+        {"ts": now, "type": "blocked_domain", "subject": "tiktok.com", "idempotency_key": "blk-dom-0001"},
+        {"ts": now, "type": "blocked_app", "subject": "roblox.exe", "idempotency_key": "blk-app-0001"},
+        {"ts": now, "type": "app_stop", "subject": "winword.exe", "duration_sec": 600, "idempotency_key": "app-ok-0001"},
+        {"ts": now, "type": "domain_query", "subject": "khanacademy.org", "idempotency_key": "dom-ok-0001"},
+    ]})
+    html = a.get(f"/children/{child}").text
+    assert "tiktok.com" in html and "roblox.exe" in html and "2 lượt" in html
+
+    csv_r = a.get(f"/children/{child}/report.csv")
+    assert csv_r.status_code == 200 and "text/csv" in csv_r.headers["content-type"]
+    assert "Minh Khôi" in csv_r.text and "winword.exe" in csv_r.text
+
+    pdf_r = a.get(f"/children/{child}/report.pdf")
+    assert pdf_r.status_code == 200 and pdf_r.headers["content-type"] == "application/pdf"
+    assert pdf_r.content.startswith(b"%PDF-1.4") and b"%%EOF" in pdf_r.content
+
+    # Chống IDOR trên cả CSV và PDF
+    assert b.get(f"/children/{child}/report.csv").status_code == 404
+    assert b.get(f"/children/{child}/report.pdf").status_code == 404
+
+
+# ---------------------------------------------------------------- F4: ACK lệnh heartbeat, Pause Mode 2h, Gỡ cài đặt hợp pháp
+def test_heartbeat_command_http_ack_prevents_reexecution():
+    c = new_client()
+    _, csrf = register_login(c)
+    child = make_child(c, csrf)
+    agent, enr, _ = enroll(c, csrf, child)
+    c.post(f"/children/{child}/command", headers={"X-CSRF-Token": csrf}, data={"type": "add_time", "minutes": 15})
+    hb1 = agent.post("/api/v1/heartbeat", headers=auth(enr),
+                     json={"policy_version": 1, "used_sec_today": 0, "agent_ts": int(time.time())}).json()
+    assert len(hb1["commands"]) == 1
+    cmd_id = hb1["commands"][0]["cmd_id"]
+    ack_r = agent.post(f"/api/v1/commands/{cmd_id}/ack", headers=auth(enr))
+    assert ack_r.status_code == 200 and ack_r.json()["acked"] is True
+    # Heartbeat kế tiếp không còn lặp lại lệnh đã ACK
+    hb2 = agent.post("/api/v1/heartbeat", headers=auth(enr),
+                     json={"policy_version": 1, "used_sec_today": 0, "agent_ts": int(time.time())}).json()
+    assert hb2["commands"] == []
+
+
+def test_parent_pause_mode_and_reward_tasks_workflow():
+    c = new_client()
+    _, csrf = register_login(c)
+    child = make_child(c, csrf)
+    agent, enr, _ = enroll(c, csrf, child)
+
+    # 1. Chế độ tạm nghỉ 2 giờ
+    r_pause = c.post(f"/children/{child}/command", headers={"X-CSRF-Token": csrf},
+                     data={"type": "pause_monitoring", "minutes": 120})
+    assert r_pause.status_code == 200
+    hb = agent.post("/api/v1/heartbeat", headers=auth(enr),
+                    json={"policy_version": 1, "used_sec_today": 0, "agent_ts": int(time.time())}).json()
+    assert hb["paused_until"] is not None and hb["paused_until"] > int(time.time())
+
+    # 2. Nhiệm vụ thưởng giờ (F1 - Có thì tốt)
+    r_task = c.post(f"/children/{child}/tasks", data={"title": "Làm xong bài Toán", "bonus_minutes": 20, "csrf_token": csrf})
+    assert r_task.status_code == 303
+    tasks = agent.get("/api/v1/tasks", headers=auth(enr)).json()["tasks"]
+    assert len(tasks) == 1 and tasks[0]["bonus_minutes"] == 20
+    tid = tasks[0]["id"]
+    assert agent.post(f"/api/v1/tasks/{tid}/complete", headers=auth(enr)).json()["status"] == "submitted"
+    assert c.post(f"/tasks/{tid}/decision", data={"decision": "approve", "csrf_token": csrf}).status_code == 303
+    hb_after = agent.post("/api/v1/heartbeat", headers=auth(enr),
+                          json={"policy_version": 1, "used_sec_today": 0, "agent_ts": int(time.time())}).json()
+    assert any(cmd["cmd"] == "add_time" and cmd["minutes"] == 20 for cmd in hb_after["commands"])
+
+
+def test_legitimate_uninstall_verify_requires_owner_password():
+    a, b = new_client(), new_client()
+    email_a, csrf_a = register_login(a)
+    email_b, _ = register_login(b)
+    child = make_child(a, csrf_a)
+    agent, enr, _ = enroll(a, csrf_a, child)
+
+    # Sai mật khẩu -> 401
+    assert agent.post("/api/v1/uninstall-verify", headers=auth(enr),
+                      json={"email": email_a, "password": "sai-mat-khau"}).status_code == 401
+    # Phụ huynh khác (IDOR) -> 403
+    assert agent.post("/api/v1/uninstall-verify", headers=auth(enr),
+                      json={"email": email_b, "password": PW}).status_code == 403
+    # Đúng phụ huynh sở hữu -> 200, thu hồi thiết bị và ghi audit
+    ok = agent.post("/api/v1/uninstall-verify", headers=auth(enr),
+                    json={"email": email_a, "password": PW})
+    assert ok.status_code == 200 and ok.json()["ok"] is True
+    # Token thiết bị bị thu hồi ngay lập tức
+    assert agent.get("/api/v1/policy", headers=auth(enr)).status_code == 401
+    assert "device.uninstall" in a.get(f"/children/{child}/audit").text

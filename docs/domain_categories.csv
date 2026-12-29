@@ -1,0 +1,218 @@
+﻿stt,domain,category_code,category_vi,default_policy_6_11
+1,hcmus.edu.vn,education,Giáo dục,allow
+2,fit.hcmus.edu.vn,education,Giáo dục,allow
+3,vnuhcm.edu.vn,education,Giáo dục,allow
+4,moet.gov.vn,education,Giáo dục,allow
+5,wikipedia.org,education,Giáo dục,allow
+6,wikimedia.org,education,Giáo dục,allow
+7,wiktionary.org,education,Giáo dục,allow
+8,khanacademy.org,education,Giáo dục,allow
+9,coursera.org,education,Giáo dục,allow
+10,edx.org,education,Giáo dục,allow
+11,udemy.com,education,Giáo dục,allow
+12,duolingo.com,education,Giáo dục,allow
+13,mit.edu,education,Giáo dục,allow
+14,stanford.edu,education,Giáo dục,allow
+15,harvard.edu,education,Giáo dục,allow
+16,archive.org,education,Giáo dục,allow
+17,scholar.google.com,education,Giáo dục,allow
+18,wolframalpha.com,education,Giáo dục,allow
+19,geogebra.org,education,Giáo dục,allow
+20,desmos.com,education,Giáo dục,allow
+21,brilliant.org,education,Giáo dục,allow
+22,codeforces.com,education,Giáo dục,allow
+23,leetcode.com,education,Giáo dục,allow
+24,hackerrank.com,education,Giáo dục,allow
+25,vnoi.info,education,Giáo dục,allow
+26,spoj.com,education,Giáo dục,allow
+27,atcoder.jp,education,Giáo dục,allow
+28,codechef.com,education,Giáo dục,allow
+29,cplusplus.com,education,Giáo dục,allow
+30,cppreference.com,education,Giáo dục,allow
+31,python.org,education,Giáo dục,allow
+32,docs.python.org,education,Giáo dục,allow
+33,w3schools.com,education,Giáo dục,allow
+34,mozilla.org,education,Giáo dục,allow
+35,developer.mozilla.org,education,Giáo dục,allow
+36,stackoverflow.com,education,Giáo dục,allow
+37,github.com,education,Giáo dục,allow
+38,gitlab.com,education,Giáo dục,allow
+39,vietjack.com,education,Giáo dục,allow
+40,loigiaihay.com,education,Giáo dục,allow
+41,hocmai.vn,education,Giáo dục,allow
+42,tuyensinh247.com,education,Giáo dục,allow
+43,violet.vn,education,Giáo dục,allow
+44,olm.vn,education,Giáo dục,allow
+45,azota.vn,education,Giáo dục,allow
+46,shub.edu.vn,education,Giáo dục,allow
+47,violympic.vn,education,Giáo dục,allow
+48,quizlet.com,education,Giáo dục,allow
+49,kahoot.it,education,Giáo dục,allow
+50,scratch.mit.edu,education,Giáo dục,allow
+51,code.org,education,Giáo dục,allow
+52,cambridge.org,education,Giáo dục,allow
+53,oxfordlearnersdictionaries.com,education,Giáo dục,allow
+54,britannica.com,education,Giáo dục,allow
+55,nationalgeographic.com,education,Giáo dục,allow
+56,facebook.com,social,Mạng xã hội,block
+57,fb.com,social,Mạng xã hội,block
+58,fbcdn.net,social,Mạng xã hội,block
+59,messenger.com,social,Mạng xã hội,block
+60,instagram.com,social,Mạng xã hội,block
+61,threads.net,social,Mạng xã hội,block
+62,tiktok.com,social,Mạng xã hội,block
+63,tiktokv.com,social,Mạng xã hội,block
+64,tiktokcdn.com,social,Mạng xã hội,block
+65,douyin.com,social,Mạng xã hội,block
+66,twitter.com,social,Mạng xã hội,block
+67,x.com,social,Mạng xã hội,block
+68,t.co,social,Mạng xã hội,block
+69,twimg.com,social,Mạng xã hội,block
+70,reddit.com,social,Mạng xã hội,block
+71,redd.it,social,Mạng xã hội,block
+72,discord.com,social,Mạng xã hội,block
+73,discordapp.com,social,Mạng xã hội,block
+74,discord.gg,social,Mạng xã hội,block
+75,telegram.org,social,Mạng xã hội,block
+76,t.me,social,Mạng xã hội,block
+77,zalo.me,social,Mạng xã hội,block
+78,chat.zalo.me,social,Mạng xã hội,block
+79,snapchat.com,social,Mạng xã hội,block
+80,pinterest.com,social,Mạng xã hội,block
+81,linkedin.com,social,Mạng xã hội,block
+82,tumblr.com,social,Mạng xã hội,block
+83,weibo.com,social,Mạng xã hội,block
+84,wechat.com,social,Mạng xã hội,block
+85,line.me,social,Mạng xã hội,block
+86,kakaocorp.com,social,Mạng xã hội,block
+87,vk.com,social,Mạng xã hội,block
+88,twitch.tv,social,Mạng xã hội,block
+89,quora.com,social,Mạng xã hội,block
+90,mastodon.social,social,Mạng xã hội,block
+91,bsky.app,social,Mạng xã hội,block
+92,whatsapp.com,social,Mạng xã hội,block
+93,viber.com,social,Mạng xã hội,block
+94,signal.org,social,Mạng xã hội,block
+95,clubhouse.com,social,Mạng xã hội,block
+96,bereal.com,social,Mạng xã hội,block
+97,aminoapps.com,social,Mạng xã hội,block
+98,ask.fm,social,Mạng xã hội,block
+99,tagged.com,social,Mạng xã hội,block
+100,meetup.com,social,Mạng xã hội,block
+101,roblox.com,games,Trò chơi,limit
+102,rbxcdn.com,games,Trò chơi,limit
+103,steampowered.com,games,Trò chơi,limit
+104,steamcommunity.com,games,Trò chơi,limit
+105,steamstatic.com,games,Trò chơi,limit
+106,epicgames.com,games,Trò chơi,limit
+107,unrealengine.com,games,Trò chơi,limit
+108,riotgames.com,games,Trò chơi,limit
+109,leagueoflegends.com,games,Trò chơi,limit
+110,valorant.com,games,Trò chơi,limit
+111,playvalorant.com,games,Trò chơi,limit
+112,garena.vn,games,Trò chơi,limit
+113,garena.com,games,Trò chơi,limit
+114,zingplay.com,games,Trò chơi,limit
+115,vnggames.com,games,Trò chơi,limit
+116,minecraft.net,games,Trò chơi,limit
+117,mojang.com,games,Trò chơi,limit
+118,ea.com,games,Trò chơi,limit
+119,origin.com,games,Trò chơi,limit
+120,ubisoft.com,games,Trò chơi,limit
+121,blizzard.com,games,Trò chơi,limit
+122,battle.net,games,Trò chơi,limit
+123,genshin.hoyoverse.com,games,Trò chơi,limit
+124,hoyoverse.com,games,Trò chơi,limit
+125,mihoyo.com,games,Trò chơi,limit
+126,poki.com,games,Trò chơi,limit
+127,crazygames.com,games,Trò chơi,limit
+128,y8.com,games,Trò chơi,limit
+129,friv.com,games,Trò chơi,limit
+130,kizi.com,games,Trò chơi,limit
+131,miniclip.com,games,Trò chơi,limit
+132,itch.io,games,Trò chơi,limit
+133,gog.com,games,Trò chơi,limit
+134,chess.com,games,Trò chơi,limit
+135,lichess.org,games,Trò chơi,limit
+136,kongregate.com,games,Trò chơi,limit
+137,newgrounds.com,games,Trò chơi,limit
+138,curseforge.com,games,Trò chơi,limit
+139,nexusmods.com,games,Trò chơi,limit
+140,ign.com,games,Trò chơi,limit
+141,gamespot.com,games,Trò chơi,limit
+142,kotaku.com,games,Trò chơi,limit
+143,pcgamer.com,games,Trò chơi,limit
+144,rockstargames.com,games,Trò chơi,limit
+145,nintendo.com,games,Trò chơi,limit
+146,playstation.com,games,Trò chơi,limit
+147,xbox.com,games,Trò chơi,limit
+148,supercell.com,games,Trò chơi,limit
+149,pubg.com,games,Trò chơi,limit
+150,fortnite.com,games,Trò chơi,limit
+151,faceit.com,games,Trò chơi,limit
+152,op.gg,games,Trò chơi,limit
+153,youtube.com,entertainment,Giải trí,limit
+154,youtu.be,entertainment,Giải trí,limit
+155,ytimg.com,entertainment,Giải trí,limit
+156,netflix.com,entertainment,Giải trí,limit
+157,nflxvideo.net,entertainment,Giải trí,limit
+158,spotify.com,entertainment,Giải trí,limit
+159,scdn.co,entertainment,Giải trí,limit
+160,soundcloud.com,entertainment,Giải trí,limit
+161,zingmp3.vn,entertainment,Giải trí,limit
+162,nhaccuatui.com,entertainment,Giải trí,limit
+163,fptplay.vn,entertainment,Giải trí,limit
+164,vieon.vn,entertainment,Giải trí,limit
+165,tv360.vn,entertainment,Giải trí,limit
+166,iq.com,entertainment,Giải trí,limit
+167,iqiyi.com,entertainment,Giải trí,limit
+168,wetv.vip,entertainment,Giải trí,limit
+169,bilibili.tv,entertainment,Giải trí,limit
+170,bilibili.com,entertainment,Giải trí,limit
+171,crunchyroll.com,entertainment,Giải trí,limit
+172,myanimelist.net,entertainment,Giải trí,limit
+173,9gag.com,entertainment,Giải trí,limit
+174,imgur.com,entertainment,Giải trí,limit
+175,giphy.com,entertainment,Giải trí,limit
+176,vimeo.com,entertainment,Giải trí,limit
+177,dailymotion.com,entertainment,Giải trí,limit
+178,disneyplus.com,entertainment,Giải trí,limit
+179,hulu.com,entertainment,Giải trí,limit
+180,primevideo.com,entertainment,Giải trí,limit
+181,kenh14.vn,entertainment,Giải trí,limit
+182,vnexpress.net,entertainment,Giải trí,limit
+183,tuoitre.vn,entertainment,Giải trí,limit
+184,thanhnien.vn,entertainment,Giải trí,limit
+185,dantri.com.vn,entertainment,Giải trí,limit
+186,imdb.com,entertainment,Giải trí,limit
+187,rottentomatoes.com,entertainment,Giải trí,limit
+188,letterboxd.com,entertainment,Giải trí,limit
+189,anilist.co,entertainment,Giải trí,limit
+190,webtoons.com,entertainment,Giải trí,limit
+191,wattpad.com,entertainment,Giải trí,limit
+192,deviantart.com,entertainment,Giải trí,limit
+193,artstation.com,entertainment,Giải trí,limit
+194,music.apple.com,entertainment,Giải trí,limit
+195,deezer.com,entertainment,Giải trí,limit
+196,tidal.com,entertainment,Giải trí,limit
+197,bandcamp.com,entertainment,Giải trí,limit
+198,adult-test-block.example,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+199,gambling-test-block.example,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+200,violence-test-block.example,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+201,phishing-test-block.example,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+202,malware-test-block.example,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+203,betting-demo.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+204,casino-demo.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+205,nsfw-canary.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+206,restricted-content.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+207,darkweb-gateway.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+208,scam-demo-01.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+209,scam-demo-02.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+210,lottery-illegal.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+211,poker-demo.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+212,slots-demo.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+213,unsafe-ads.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+214,clickbait-danger.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+215,unverified-proxy.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+216,anonymous-vpn-bypass.test,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block
+217,age-restricted-demo.example,inappropriate,Không phù hợp lứa tuổi (mô phỏng RFC 2606),block

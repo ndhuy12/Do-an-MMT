@@ -21,6 +21,7 @@ from .domain_trie import (
     SAFESEARCH_MAP,
     ReverseDomainTrie,
     build_default_trie,
+    extract_second_level_domain,
 )
 
 QTYPE_A = 1
@@ -110,6 +111,15 @@ def build_safesearch_cname_a_response(
     return header + question + ans_cname + ans_a
 
 
+def build_cname_response(query: bytes, question_end: int, cname_target: str, ttl: int = 60) -> bytes:
+    txid = query[:2]
+    header = txid + struct.pack("!HHHHH", 0x8180, 1, 1, 0, 0)
+    question = query[12:question_end]
+    cname_wire = encode_qname(cname_target)
+    ans_cname = struct.pack("!HHHLH", 0xC00C, QTYPE_CNAME, QCLASS_IN, ttl, len(cname_wire)) + cname_wire
+    return header + question + ans_cname
+
+
 def _normalize_domain_entry(raw: str) -> str:
     d = str(raw).strip().lower()
     for prefix in ("https://", "http://"):
@@ -134,9 +144,12 @@ class PolicySnapshot:
         self.schedule: list[str] = ["0" * 14 + "1" * 28 + "0" * 6] * 7
         self.quota_min: list[int] = [120] * 7
         self.safesearch: bool = True
+        self.auto_close: bool = True
         self.policy_id: int | None = None
         self.policy_version: int = 0
         self.blocked_apps: list[dict[str, str]] = []
+        self.allowed_apps: list[dict[str, str]] = []
+        self.exhausted_groups: set[str] = set()
         if policy_doc:
             self.update(policy_doc)
 
@@ -150,10 +163,16 @@ class PolicySnapshot:
             self.schedule = list(doc.get("schedule") or self.schedule)
             self.quota_min = list(doc.get("quota_min") or self.quota_min)
             self.safesearch = bool(doc.get("safesearch", True))
+            self.auto_close = bool(doc.get("auto_close", True))
             self.policy_id = doc.get("policy_id")
             self.policy_version = int(doc.get("policy_version", 0))
             self.blocked_apps = list(doc.get("blocked_apps") or [])
+            self.allowed_apps = list(doc.get("allowed_apps") or [])
             self.trie = build_default_trie(cleaned_blocked)
+
+    def set_exhausted_groups(self, groups: set[str]) -> None:
+        with self._lock:
+            self.exhausted_groups = {g.strip().lower() for g in groups if g}
 
     def is_time_allowed_now(
         self, used_sec_today: int, extra_minutes_today: int = 0, now_dt: dt.datetime | None = None
@@ -185,6 +204,7 @@ class PolicySnapshot:
             is_custom, cat = self.trie.lookup(q)
             cat_rule = self.categories.get(cat, "allow")
             ss_enabled = self.safesearch
+            exhausted = cat in self.exhausted_groups
 
         if is_custom:
             return "BLOCK", cat, f"Tên miền '{q}' nằm trong danh sách chặn của phụ huynh"
@@ -195,6 +215,9 @@ class PolicySnapshot:
 
         if cat_rule == "block":
             return "BLOCK", cat, f"Nhóm nội dung '{cat}' đang bị khóa hoàn toàn"
+
+        if exhausted and cat_rule != "allow":
+            return "BLOCK", cat, f"Đã hết ngân sách thời gian riêng của nhóm '{cat}'"
 
         if cat_rule == "limit":
             ok, reason = self.is_time_allowed_now(used_sec_today, extra_minutes_today)
@@ -213,6 +236,24 @@ def _disable_udp_connreset(sock: socket.socket) -> None:
         sock.ioctl(socket.SIO_UDP_CONNRESET, False)  # type: ignore[attr-defined]
     except (AttributeError, OSError):
         pass
+
+
+def _set_exclusive_bind(sock: socket.socket) -> None:
+    """Chiem cong DNS doc quyen.
+
+    Tren Windows, SO_REUSEADDR cho phep tien trinh KHAC bind de len cung 127.0.0.1:53 va
+    "cuop" goi tin (vd. 2 service OGKAgent + OGKAgentService cung chay) -> chinh sach chan
+    web ap dung khong on dinh. Dung SO_EXCLUSIVEADDRUSE de instance thu hai bind that bai ro rang.
+    """
+    excl = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+    if excl is not None:
+        try:
+            sock.setsockopt(socket.SOL_SOCKET, excl, 1)
+            return
+        except OSError:
+            pass
+    if not hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 
 
 class LocalDNSProxy:
@@ -254,7 +295,7 @@ class LocalDNSProxy:
         if self._running:
             return
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        _set_exclusive_bind(self._sock)
         _disable_udp_connreset(self._sock)
         self._sock.bind(self.bind_addr)
         self._sock.settimeout(0.5)
@@ -262,7 +303,7 @@ class LocalDNSProxy:
         if self.bind_addr[0] in ("127.0.0.1", "0.0.0.0"):
             try:
                 sock6 = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM)
-                sock6.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                _set_exclusive_bind(sock6)
                 _disable_udp_connreset(sock6)
                 sock6.bind(("::1", self.actual_port))
                 sock6.settimeout(0.5)
@@ -365,16 +406,21 @@ class LocalDNSProxy:
                     resp = build_a_response(data, q_end, "0.0.0.0", ttl=10)
                 else:
                     resp = build_nxdomain_response(data, q_end)
-                sock.sendto(resp, client_addr)
                 if self.on_event_fn:
-                    self.on_event_fn("blocked_domain", qname, info)
+                    try:
+                        self.on_event_fn("blocked_domain", qname, info)
+                    except Exception:
+                        pass
+                sock.sendto(resp, client_addr)
             elif action == "SAFESEARCH":
+                cname, ip = info.split("|", 1)
                 if qtype == QTYPE_A:
-                    cname, ip = info.split("|", 1)
                     resp = build_safesearch_cname_a_response(data, q_end, cname, ip, ttl=60)
                     sock.sendto(resp, client_addr)
                     if self.on_event_fn:
-                        self.on_event_fn("domain_query", qname, f"SafeSearch -> {cname}")
+                        self.on_event_fn("domain_query", extract_second_level_domain(qname), f"SafeSearch -> {cname}")
+                elif qtype == QTYPE_CNAME:
+                    sock.sendto(build_cname_response(data, q_end, cname, ttl=60), client_addr)
                 elif qtype in (QTYPE_AAAA, QTYPE_HTTPS, QTYPE_SVCB):
                     sock.sendto(build_nodata_response(data, q_end), client_addr)
                 else:
@@ -382,7 +428,7 @@ class LocalDNSProxy:
             else:
                 sock.sendto(self._forward_upstream(data), client_addr)
                 if self.on_event_fn and qtype == QTYPE_A:
-                    self.on_event_fn("domain_query", qname, "Allowed")
+                    self.on_event_fn("domain_query", extract_second_level_domain(qname), "Allowed")
         except Exception as exc:
             print(f"[DNSProxy ERROR] {qname}: {exc}", flush=True)
         finally:

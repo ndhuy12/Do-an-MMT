@@ -154,3 +154,148 @@ def test_aes_gcm_tamper_detection_and_anti_stalkerware_watchdog(tmp_path: Path):
     assert wd.is_monitoring_permitted(has_active_user_session=True) is True
     now[0] += 35.0  # Không có ack từ Tray UI sau 35s
     assert wd.is_monitoring_permitted(has_active_user_session=True) is False
+
+
+def test_per_day_quota_and_policy_replay_and_pin_rejection(tmp_path: Path):
+    """Kiểm thử F1 (quota theo từng thứ), F4 (chống replay policy cũ) và F5 (từ chối sai mã ghim SPKI)."""
+    import hashlib
+    import hmac as _hmac
+    from sync.tls_pinning import PinMismatchError, verify_ssl_object_pin
+
+    # 1. Quota riêng theo từng ngày trong tuần
+    src = FakeClockSource()
+    clock = TrustedClock(monotonic_fn=lambda: src.mono, wall_fn=lambda: src.wall)
+    pol = TimePolicy(
+        "pol-7d",
+        weekday_quota_sec=3600,
+        weekend_quota_sec=7200,
+        schedule_matrix=_allow_all_matrix(),
+        daily_quotas_sec=[600, 900, 1200, 1500, 1800, 2400, 3000],
+    )
+    eng = ScreenTimeEngine(clock, pol)
+    wd = eng._local_dt().weekday()
+    assert eng._daily_quota_sec() == pol.daily_quotas_sec[wd]
+
+    # 2. Chống phát lại phiên bản chính sách cũ hơn (replay)
+    crypto = LocalCryptoManager(tmp_path / "k2.bin", env_fallback_key=secrets.token_hex(32))
+    store = LocalStorage(tmp_path / "agent2.db", crypto)
+    secret_hex = "ab" * 32
+    old_doc = {"policy_version": 2, "quota_min": [120] * 7}
+    sig = _hmac.new(
+        bytes.fromhex(secret_hex),
+        json.dumps(old_doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+    def mock_handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/policy":
+            return httpx.Response(200, json={"policy": old_doc, "signature": sig})
+        return httpx.Response(404)
+
+    client = httpx.Client(transport=httpx.MockTransport(mock_handler))
+    worker = SyncWorker("https://lab.local", "dev-1", secret_hex.encode("ascii"), store, clock, lambda p: None, client)
+    worker.current_policy_version = 5
+    with pytest.raises(ValueError, match="phát lại"):
+        worker._pull_and_verify_policy()
+
+    # 3. Từ chối chứng chỉ sai mã ghim SPKI-SHA256
+    class _FakeSSL:
+        def getpeercert(self, binary_form=False):
+            return b""
+
+    with pytest.raises(PinMismatchError):
+        verify_ssl_object_pin(_FakeSSL(), "expected-pin-base64")
+
+
+def test_empty_hmac_signature_is_rejected(tmp_path: Path):
+    """Bảo mật F4/F5: Không được bỏ qua xác thực HMAC khi chữ ký rỗng hoặc bị lược bỏ."""
+    crypto = LocalCryptoManager(tmp_path / "k3.bin", env_fallback_key=secrets.token_hex(32))
+    store = LocalStorage(tmp_path / "agent3.db", crypto)
+
+    def mock_handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/policy":
+            return httpx.Response(200, json={"policy": {"policy_version": 2, "quota_min": [1440] * 7}, "signature": ""})
+        return httpx.Response(404)
+
+    client = httpx.Client(transport=httpx.MockTransport(mock_handler))
+    worker = SyncWorker("https://lab.local", "dev-1", b"ab" * 32, store, TrustedClock(), lambda p: None, client)
+    with pytest.raises(ValueError, match="HMAC"):
+        worker._pull_and_verify_policy()
+
+
+def test_heartbeat_command_dedup_and_http_ack(tmp_path: Path):
+    """Lệnh nhận qua heartbeat chỉ thực thi 1 lần và tự gửi ACK lên Server."""
+    crypto = LocalCryptoManager(tmp_path / "k4.bin", env_fallback_key=secrets.token_hex(32))
+    store = LocalStorage(tmp_path / "agent4.db", crypto)
+    acked_ids = []
+    executed = []
+
+    def mock_handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/heartbeat":
+            return httpx.Response(200, json={
+                "server_ts": 1763600000,
+                "latest_policy_version": 0,
+                "commands": [{"type": "command", "cmd": "add_time", "cmd_id": 77, "minutes": 15}],
+            })
+        if request.url.path == "/commands/77/ack":
+            acked_ids.append(77)
+            return httpx.Response(200, json={"cmd_id": 77, "acked": True})
+        if request.url.path == "/events":
+            return httpx.Response(200, json={"accepted": 0, "duplicates": 0})
+        return httpx.Response(404)
+
+    client = httpx.Client(transport=httpx.MockTransport(mock_handler))
+    worker = SyncWorker("https://lab.local", "dev-1", b"ab" * 32, store, TrustedClock(), lambda p: None, client)
+    worker.on_command = lambda cmd, payload: executed.append((cmd, payload.get("minutes")))
+
+    assert worker.run_heartbeat_cycle(10, "active") is True
+    assert worker.run_heartbeat_cycle(20, "active") is True
+    assert executed == [("add_time", 15)]  # chỉ thực thi ĐÚNG 1 LẦN dù nhận 2 nhịp tim
+    assert 77 in acked_ids
+
+
+def test_three_min_quota_warnings_group_budgets_eye_break_and_persistence():
+    """Kiểm thử: (1) Quota 3p không bắn cảnh báo 10p/5p giả; (2) Ngân sách nhóm độc lập;
+    (3) Nhắc nghỉ mắt 20-20-20; (4) Lưu/khôi phục bộ đếm chống reboot."""
+    src = FakeClockSource()
+    clock = TrustedClock(monotonic_fn=lambda: src.mono, wall_fn=lambda: src.wall)
+    pol = TimePolicy(
+        "pol-combo",
+        weekday_quota_sec=180,
+        weekend_quota_sec=180,
+        schedule_matrix=_allow_all_matrix(),
+        app_group_budgets_min={"education": 0, "games": 1},  # học tập không giới hạn, trò chơi 1 phút
+        eye_break_enabled=True,
+        eye_break_interval_sec=1200,
+    )
+    eng = ScreenTimeEngine(clock, pol)
+    warnings = []
+    for _ in range(125):
+        src.advance(1.0)
+        r = eng.tick(is_screen_locked=False, user_idle_sec=0.0, active_group="games")
+        if r.warning_minutes is not None:
+            warnings.append(r.warning_minutes)
+    # Với quota 3 phút (180s), chỉ bắn cảnh báo mốc 1 phút — KHÔNG bắn 10 phút / 5 phút
+    assert warnings == [1]
+    # Bộ đếm nhóm độc lập: games (1 phút) đã hết, education (không giới hạn) vẫn còn
+    assert eng.is_group_budget_exhausted("games") is True
+    assert eng.is_group_budget_exhausted("education") is False
+    assert eng.group_remaining_sec("education") is None
+
+    # Lưu và khôi phục trạng thái bộ đếm sau khi khởi động lại service
+    saved = eng.export_daily_state()
+    eng2 = ScreenTimeEngine(clock, pol)
+    assert eng2.restore_daily_state(saved) is True
+    assert int(eng2.used_today_sec) == 125
+    assert eng2.is_group_budget_exhausted("games") is True
+
+    # Kiểm thử nhắc nghỉ mắt 20-20-20 (mỗi 20 phút = 1200s liên tục)
+    pol_eye = TimePolicy("pol-eye", 7200, 7200, _allow_all_matrix(), eye_break_enabled=True, eye_break_interval_sec=1200)
+    eng_eye = ScreenTimeEngine(clock, pol_eye)
+    due_count = 0
+    for _ in range(1205):
+        src.advance(1.0)
+        res = eng_eye.tick(is_screen_locked=False, user_idle_sec=1.0)
+        if res.eye_break_due:
+            due_count += 1
+    assert due_count == 1

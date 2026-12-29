@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Bảo mật 2FA{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <a href="/" class="interactive-opt inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-900 bg-white border border-slate-200 hover:border-brand-300 rounded-xl px-3.5 py-2 shadow-sm">
+    <span>←</span><span>Quay lại bảng điều khiển</span>
+  </a>
+</div>
+
+<div class="max-w-lg mx-auto section-card panel-enter">
+  <div class="h-1.5 bg-gradient-to-r from-cyan-400 via-brand-600 to-brand-900"></div>
+  <div class="section-card-head">
+    <h1 class="text-xl font-bold text-slate-900">Xác thực hai yếu tố</h1>
+  </div>
+  <div class="section-card-body space-y-4">
+    {% if msg %}
+    <div class="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 font-medium">{{ msg }}</div>
+    {% endif %}
+    {% if error %}
+    <div class="text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 font-medium">{{ error }}</div>
+    {% endif %}
+
+    {% if user.totp_enabled %}
+    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900">
+      <b>Trạng thái:</b> Xác thực hai yếu tố đang được <b>BẬT</b> cho tài khoản <code>{{ user.email }}</code>.
+    </div>
+    <form method="post" action="/account/2fa/disable" class="space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Nhập mật khẩu hiện tại để tắt 2FA</label>
+        <input type="password" name="password" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+      </div>
+      <button class="interactive-opt bg-rose-600 hover:bg-rose-800 text-white rounded-xl px-5 py-2.5 text-sm font-semibold">Tắt xác thực 2 bước</button>
+    </form>
+    {% else %}
+    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-sm">
+      <p class="font-semibold text-slate-800">1. Nhập khóa bí mật vào ứng dụng Authenticator</p>
+      <div class="font-mono text-base font-bold tracking-widest text-brand-800 bg-white border border-brand-200 rounded-xl px-3.5 py-2.5 select-all">{{ secret }}</div>
+      <p class="text-xs text-slate-500 break-all">{{ otp_uri }}</p>
+    </div>
+    <form method="post" action="/account/2fa/enable" class="space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">2. Nhập mã 6 chữ số để kích hoạt</label>
+        <input type="text" name="code" required maxlength="6" inputmode="numeric" placeholder="000000"
+               class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono tracking-widest">
+      </div>
+      <button class="interactive-opt bg-brand-600 hover:bg-brand-800 text-white rounded-xl px-5 py-2.5 text-sm font-semibold">Kích hoạt 2FA</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

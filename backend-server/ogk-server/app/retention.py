@@ -8,7 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import config
 from .db import SessionLocal, init_db
-from .models import AuditLog, Command, DailyUsage, Event, ExtraTimeRequest, PairingCode, utcnow
+from .models import AuditLog, Command, DailyUsage, Event, ExtraTimeRequest, PairingCode, UserSession, utcnow
 
 
 def purge_expired(days: int = config.RETENTION_DAYS) -> dict:
@@ -23,6 +23,10 @@ def purge_expired(days: int = config.RETENTION_DAYS) -> dict:
             DailyUsage.day < (cutoff + timedelta(minutes=config.TZ_OFFSET_MIN)).strftime("%Y-%m-%d"))).rowcount
         out["pairing_codes"] = db.execute(
             delete(PairingCode).where(PairingCode.expires_at < utcnow() - timedelta(days=1))).rowcount
+        out["user_sessions"] = db.execute(
+            delete(UserSession).where(
+                (UserSession.expires_at < utcnow() - timedelta(days=1)) | UserSession.revoked.is_(True)
+            )).rowcount
         db.commit()
     return out
 

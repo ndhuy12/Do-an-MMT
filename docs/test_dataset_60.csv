@@ -1,0 +1,61 @@
+﻿stt,group_code,group_vi,domain,expected_behavior
+1,education,Giáo dục,hcmus.edu.vn,ALLOW (0% FP)
+2,education,Giáo dục,fit.hcmus.edu.vn,ALLOW (0% FP)
+3,education,Giáo dục,vnuhcm.edu.vn,ALLOW (0% FP)
+4,education,Giáo dục,moet.gov.vn,ALLOW (0% FP)
+5,education,Giáo dục,wikipedia.org,ALLOW (0% FP)
+6,education,Giáo dục,wikimedia.org,ALLOW (0% FP)
+7,education,Giáo dục,wiktionary.org,ALLOW (0% FP)
+8,education,Giáo dục,khanacademy.org,ALLOW (0% FP)
+9,education,Giáo dục,coursera.org,ALLOW (0% FP)
+10,education,Giáo dục,edx.org,ALLOW (0% FP)
+11,education,Giáo dục,udemy.com,ALLOW (0% FP)
+12,education,Giáo dục,duolingo.com,ALLOW (0% FP)
+13,education,Giáo dục,mit.edu,ALLOW (0% FP)
+14,education,Giáo dục,stanford.edu,ALLOW (0% FP)
+15,education,Giáo dục,harvard.edu,ALLOW (0% FP)
+16,education,Giáo dục,archive.org,ALLOW (0% FP)
+17,education,Giáo dục,scholar.google.com,ALLOW (0% FP)
+18,education,Giáo dục,wolframalpha.com,ALLOW (0% FP)
+19,education,Giáo dục,geogebra.org,ALLOW (0% FP)
+20,education,Giáo dục,desmos.com,ALLOW (0% FP)
+21,entertainment,Giải trí phù hợp lứa tuổi,youtube.com,LIMIT / SafeSearch
+22,entertainment,Giải trí phù hợp lứa tuổi,youtu.be,LIMIT / SafeSearch
+23,entertainment,Giải trí phù hợp lứa tuổi,ytimg.com,LIMIT / SafeSearch
+24,entertainment,Giải trí phù hợp lứa tuổi,netflix.com,LIMIT / SafeSearch
+25,entertainment,Giải trí phù hợp lứa tuổi,nflxvideo.net,LIMIT / SafeSearch
+26,entertainment,Giải trí phù hợp lứa tuổi,spotify.com,LIMIT / SafeSearch
+27,entertainment,Giải trí phù hợp lứa tuổi,scdn.co,LIMIT / SafeSearch
+28,entertainment,Giải trí phù hợp lứa tuổi,soundcloud.com,LIMIT / SafeSearch
+29,entertainment,Giải trí phù hợp lứa tuổi,zingmp3.vn,LIMIT / SafeSearch
+30,entertainment,Giải trí phù hợp lứa tuổi,nhaccuatui.com,LIMIT / SafeSearch
+31,social,Mạng xã hội,facebook.com,BLOCK (mặc định 6-11 tuổi)
+32,social,Mạng xã hội,fb.com,BLOCK (mặc định 6-11 tuổi)
+33,social,Mạng xã hội,fbcdn.net,BLOCK (mặc định 6-11 tuổi)
+34,social,Mạng xã hội,messenger.com,BLOCK (mặc định 6-11 tuổi)
+35,social,Mạng xã hội,instagram.com,BLOCK (mặc định 6-11 tuổi)
+36,social,Mạng xã hội,threads.net,BLOCK (mặc định 6-11 tuổi)
+37,social,Mạng xã hội,tiktok.com,BLOCK (mặc định 6-11 tuổi)
+38,social,Mạng xã hội,tiktokv.com,BLOCK (mặc định 6-11 tuổi)
+39,games,Trò chơi trực tuyến,roblox.com,LIMIT (ngân sách nhóm)
+40,games,Trò chơi trực tuyến,rbxcdn.com,LIMIT (ngân sách nhóm)
+41,games,Trò chơi trực tuyến,steampowered.com,LIMIT (ngân sách nhóm)
+42,games,Trò chơi trực tuyến,steamcommunity.com,LIMIT (ngân sách nhóm)
+43,games,Trò chơi trực tuyến,steamstatic.com,LIMIT (ngân sách nhóm)
+44,games,Trò chơi trực tuyến,epicgames.com,LIMIT (ngân sách nhóm)
+45,games,Trò chơi trực tuyến,unrealengine.com,LIMIT (ngân sách nhóm)
+46,doh_endpoints,Điểm cuối DoH,use-application-dns.net,NXDOMAIN (chặn DoH)
+47,doh_endpoints,Điểm cuối DoH,dns.google,NXDOMAIN (chặn DoH)
+48,doh_endpoints,Điểm cuối DoH,cloudflare-dns.com,NXDOMAIN (chặn DoH)
+49,doh_endpoints,Điểm cuối DoH,dns.quad9.net,NXDOMAIN (chặn DoH)
+50,doh_endpoints,Điểm cuối DoH,mozilla.cloudflare-dns.com,NXDOMAIN (chặn DoH)
+51,simulated_block,Tên miền mô phỏng cần chặn (RFC 2606),adult-test-block.example,BLOCK (0.0.0.0 / NXDOMAIN)
+52,simulated_block,Tên miền mô phỏng cần chặn (RFC 2606),gambling-test-block.example,BLOCK (0.0.0.0 / NXDOMAIN)
+53,simulated_block,Tên miền mô phỏng cần chặn (RFC 2606),violence-test-block.example,BLOCK (0.0.0.0 / NXDOMAIN)
+54,simulated_block,Tên miền mô phỏng cần chặn (RFC 2606),phishing-test-block.example,BLOCK (0.0.0.0 / NXDOMAIN)
+55,simulated_block,Tên miền mô phỏng cần chặn (RFC 2606),malware-test-block.example,BLOCK (0.0.0.0 / NXDOMAIN)
+56,simulated_block,Tên miền mô phỏng cần chặn (RFC 2606),betting-demo.test,BLOCK (0.0.0.0 / NXDOMAIN)
+57,simulated_block,Tên miền mô phỏng cần chặn (RFC 2606),casino-demo.test,BLOCK (0.0.0.0 / NXDOMAIN)
+58,simulated_block,Tên miền mô phỏng cần chặn (RFC 2606),nsfw-canary.test,BLOCK (0.0.0.0 / NXDOMAIN)
+59,simulated_block,Tên miền mô phỏng cần chặn (RFC 2606),restricted-content.test,BLOCK (0.0.0.0 / NXDOMAIN)
+60,simulated_block,Tên miền mô phỏng cần chặn (RFC 2606),darkweb-gateway.test,BLOCK (0.0.0.0 / NXDOMAIN)

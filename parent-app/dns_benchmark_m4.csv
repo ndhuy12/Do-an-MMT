@@ -1,0 +1,4 @@
+metric,n,p50_ms,p95_ms,max_ms,mean_ms
+dns_block_50,50,1.101,1.441,2.298,1.148
+dns_doh_canary_50,50,1.047,1.412,1.669,1.082
+dns_safesearch_50,50,1.12,1.294,1.748,1.065

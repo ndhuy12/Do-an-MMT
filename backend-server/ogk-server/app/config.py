@@ -31,6 +31,7 @@ SECRET_KEY = _load_secret("OGK_SECRET_KEY", ".session_secret").decode()  # ký c
 MASTER_KEY = _load_secret("OGK_MASTER_KEY", ".master_key")               # dẫn xuất khóa HMAC/token
 
 ACCESS_TOKEN_TTL = 15 * 60          # 15 phút
+SESSION_MAX_AGE = 12 * 3600         # hạn phiên đăng nhập 12 giờ (F5)
 PAIRING_TTL = 10 * 60               # mã ghép đôi sống 10 phút
 PAIRING_LEN = 8
 MAX_FAILED_LOGINS = 5

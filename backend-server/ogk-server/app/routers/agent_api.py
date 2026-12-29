@@ -14,14 +14,16 @@ from .. import config, services
 from ..db import get_db
 from ..deps import client_ip, current_device
 from ..models import (Child, DailyUsage, Device, Event, ExtraTimeRequest, PairingCode,
-                      RevokedDevice, utcnow)
+                      RevokedDevice, RewardTask, User, utcnow)
 from ..security import (create_access_token, device_key, enroll_limiter, hash_token,
-                        new_refresh_token, sign_policy)
+                        login_limiter, new_refresh_token, sign_policy, verify_password)
+from ..ws_hub import hub
 
 router = APIRouter(prefix="/api/v1", tags=["agent"])
 
 EVENT_TYPES = Literal["app_start", "app_stop", "domain_query", "blocked_app", "blocked_domain",
-                      "screen_time", "lock", "unlock", "clock_tamper", "tray_hidden", "agent_stop"]
+                      "screen_time", "lock", "unlock", "clock_tamper", "tray_hidden", "agent_stop",
+                      "quota_warning", "locked", "unlock_request", "override_granted"]
 
 
 class EnrollIn(BaseModel):
@@ -40,6 +42,12 @@ class HeartbeatIn(BaseModel):
     agent_ts: int                                  # epoch giây theo đồng hồ Windows
     monotonic_ms: int | None = None                # time.monotonic() của Agent
     status: str = Field(default="ok", max_length=40)
+    acked_cmd_ids: list[int] = Field(default_factory=list, max_length=100)
+
+
+class UninstallVerifyIn(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
+    password: str = Field(min_length=1, max_length=255)
 
 
 class EventIn(BaseModel):
@@ -174,13 +182,104 @@ def heartbeat(body: HeartbeatIn, request: Request, dev: Device = Depends(current
     if abs(skew) > config.CLOCK_SKEW_WARN_SEC:
         services.audit(db, f"device:{dev.id}", client_ip(request), "clock.skew", dev.child_id,
                        new={"skew_sec": skew, "agent_ts": body.agent_ts, "monotonic_ms": body.monotonic_ms})
+    for cid in body.acked_cmd_ids:
+        services.ack_command(db, dev.id, int(cid))
     cmds = services.pending_commands(db, dev.id)
+    child = db.get(Child, dev.child_id)
+    paused_until_ts = None
+    if child and child.paused_until and child.paused_until > utcnow():
+        from datetime import timezone
+        paused_until_ts = int(child.paused_until.replace(tzinfo=timezone.utc).timestamp())
     db.commit()
     return {"server_ts": int(now), "server_ts_ms": int(now * 1000), "clock_skew_sec": skew,
             "clock_suspect": abs(skew) > config.CLOCK_SKEW_WARN_SEC,
             "latest_policy_version": latest.version if latest else 0,
             "wipe_required": any(c["cmd"] == "wipe_data" for c in cmds),
+            "paused_until": paused_until_ts,
             "commands": cmds}
+
+
+@router.post("/commands/{cmd_id}/ack")
+def ack_command_http(cmd_id: int, dev: Device = Depends(current_device), db: Session = Depends(get_db)):
+    """Xác nhận đã thực thi lệnh nhận qua heartbeat (chống chạy lặp lệnh khi WebSocket gián đoạn)."""
+    acked = services.ack_command(db, dev.id, cmd_id)
+    return {"cmd_id": cmd_id, "acked": acked}
+
+
+@router.post("/uninstall-verify")
+def uninstall_verify(body: UninstallVerifyIn, request: Request, dev: Device = Depends(current_device),
+                     db: Session = Depends(get_db)):
+    """Quy trình gỡ cài đặt hợp pháp (F4 - Nên có): xác thực mật khẩu phụ huynh, ghi audit + sự kiện gỡ, thu hồi thiết bị."""
+    ip = client_ip(request)
+    if not login_limiter.allow(ip):
+        raise HTTPException(429, "Thử quá nhiều lần, vui lòng đợi 1 phút")
+    email = body.email.strip().lower()
+    user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
+    now = utcnow()
+    if user and user.locked_until and user.locked_until > now:
+        raise HTTPException(423, "Tài khoản đang bị khóa tạm 15 phút do nhập sai nhiều lần")
+    child = db.get(Child, dev.child_id)
+    ok = bool(user and verify_password(body.password, user.pw_hash))
+    if not ok:
+        if user:
+            user.failed_count += 1
+            if user.failed_count >= config.MAX_FAILED_LOGINS:
+                user.locked_until = now + timedelta(minutes=config.LOCK_MINUTES)
+                user.failed_count = 0
+                services.audit(db, f"user:{user.id}", ip, "login.locked")
+            db.commit()
+        raise HTTPException(401, "Email hoặc mật khẩu phụ huynh không đúng")
+    if user.role not in ("parent", "admin") or (user.role == "parent" and (not child or child.parent_id != user.id)):
+        raise HTTPException(403, "Tài khoản này không có quyền gỡ cài đặt thiết bị của trẻ")
+
+    user.failed_count, user.locked_until = 0, None
+    dev.revoked = True
+    if db.get(RevokedDevice, dev.id) is None:
+        db.add(RevokedDevice(device_id=dev.id, reason="legitimate_uninstall"))
+    db.add(Event(
+        ts=int(time.time()), device_id=dev.id, child_id=dev.child_id,
+        type="agent_stop", subject="legitimate_uninstall", duration_sec=0,
+        policy_id=None, idempotency_key=f"uninstall-{dev.id}-{int(time.time())}",
+    ))
+    services.audit(db, f"user:{user.id}", ip, "device.uninstall", dev.child_id,
+                   new={"device_id": dev.id, "device_name": dev.name})
+    db.commit()
+    hub.close(dev.id)
+    return {"ok": True, "device_id": dev.id, "message": "Đã xác thực phụ huynh và ghi nhận gỡ cài đặt hợp pháp."}
+
+
+@router.get("/tasks")
+def list_tasks_for_agent(dev: Device = Depends(current_device), db: Session = Depends(get_db)):
+    """Trả về danh sách nhiệm vụ thưởng giờ đang mở/chờ duyệt của trẻ (F1 - Có thì tốt)."""
+    rows = list(db.execute(
+        select(RewardTask)
+        .where(RewardTask.child_id == dev.child_id, RewardTask.status.in_(["open", "submitted"]))
+        .order_by(RewardTask.id.desc())
+        .limit(20)
+    ).scalars())
+    return {"tasks": [
+        {"id": t.id, "title": t.title, "bonus_minutes": t.bonus_minutes, "status": t.status}
+        for t in rows
+    ]}
+
+
+@router.post("/tasks/{task_id}/complete")
+def complete_task_from_agent(task_id: int, request: Request, dev: Device = Depends(current_device),
+                             db: Session = Depends(get_db)):
+    """Trẻ báo đã hoàn thành nhiệm vụ để phụ huynh duyệt thưởng giờ."""
+    t = db.execute(
+        select(RewardTask).where(RewardTask.id == task_id, RewardTask.child_id == dev.child_id)
+    ).scalar_one_or_none()
+    if t is None:
+        raise HTTPException(404, "Không tìm thấy nhiệm vụ")
+    if t.status != "open":
+        return {"id": t.id, "status": t.status}
+    t.status = "submitted"
+    t.completed_at = utcnow()
+    services.audit(db, f"device:{dev.id}", client_ip(request), "task.submitted", dev.child_id,
+                   new={"task_id": t.id, "title": t.title, "bonus_minutes": t.bonus_minutes})
+    db.commit()
+    return {"id": t.id, "status": t.status}
 
 
 @router.get("/policy")

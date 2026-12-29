@@ -42,9 +42,21 @@ def _migrate():
     """create_all không thêm cột vào bảng đã có. Bổ sung nhẹ để DB cũ chạy được bản mới (không mất dữ liệu)."""
     from sqlalchemy import inspect, text
     insp = inspect(engine)
-    cols = {c["name"] for c in insp.get_columns("devices")}
+    tables = set(insp.get_table_names())
     with engine.begin() as conn:
-        if "prev_refresh_hash" not in cols:
-            conn.execute(text("ALTER TABLE devices ADD COLUMN prev_refresh_hash VARCHAR(64) DEFAULT ''"))
-        if "prev_refresh_until" not in cols:
-            conn.execute(text("ALTER TABLE devices ADD COLUMN prev_refresh_until DATETIME"))
+        if "devices" in tables:
+            cols = {c["name"] for c in insp.get_columns("devices")}
+            if "prev_refresh_hash" not in cols:
+                conn.execute(text("ALTER TABLE devices ADD COLUMN prev_refresh_hash VARCHAR(64) DEFAULT ''"))
+            if "prev_refresh_until" not in cols:
+                conn.execute(text("ALTER TABLE devices ADD COLUMN prev_refresh_until DATETIME"))
+        if "users" in tables:
+            ucols = {c["name"] for c in insp.get_columns("users")}
+            if "totp_secret_enc" not in ucols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN totp_secret_enc TEXT"))
+            if "totp_enabled" not in ucols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN totp_enabled BOOLEAN DEFAULT 0"))
+        if "children" in tables:
+            ccols = {c["name"] for c in insp.get_columns("children")}
+            if "paused_until" not in ccols:
+                conn.execute(text("ALTER TABLE children ADD COLUMN paused_until DATETIME"))

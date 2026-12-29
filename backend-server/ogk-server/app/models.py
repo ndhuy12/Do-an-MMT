@@ -27,7 +27,19 @@ class User(Base):
     child_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     failed_count: Mapped[int] = mapped_column(Integer, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    totp_secret_enc: Mapped[str | None] = mapped_column(Text, nullable=True)   # mã hóa AES-256-GCM
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class UserSession(Base):
+    """Phiên đăng nhập phía máy chủ (hạn 12 giờ) — cho phép hủy phiên ngay lập tức khi đăng xuất (F5)."""
+    __tablename__ = "user_sessions"
+    sid: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class Child(Base):
@@ -35,6 +47,7 @@ class Child(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     parent_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String(80))
+    paused_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # chế độ tạm nghỉ 2 giờ
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
@@ -151,3 +164,15 @@ class DailyUsage(Base):
     child_id: Mapped[int] = mapped_column(Integer, index=True)
     day: Mapped[str] = mapped_column(String(10))          # 'YYYY-MM-DD' theo giờ địa phương
     used_sec: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class RewardTask(Base):
+    """Nhiệm vụ thưởng giờ do phụ huynh giao (F1 - Có thì tốt)."""
+    __tablename__ = "reward_tasks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    child_id: Mapped[int] = mapped_column(ForeignKey("children.id"), index=True)
+    title: Mapped[str] = mapped_column(String(160))
+    bonus_minutes: Mapped[int] = mapped_column(Integer, default=15)
+    status: Mapped[str] = mapped_column(String(16), default="open")  # open | submitted | approved | rejected
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

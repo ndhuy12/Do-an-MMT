@@ -68,6 +68,10 @@ class InfraEngine:
         if self._dns_lock_active:
             flush_dns_cache()
 
+    def set_exhausted_groups(self, groups: set[str]) -> None:
+        """Cập nhật danh sách nhóm ứng dụng/nội dung đã hết ngân sách thời gian riêng (F1)."""
+        self.policy.set_exhausted_groups(groups)
+
     def _emit_event(self, ev_type: str, subject: str, duration_sec: int, reason: str) -> None:
         if not self.on_event:
             return

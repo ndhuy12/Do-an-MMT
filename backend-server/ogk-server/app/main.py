@@ -41,9 +41,9 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="OGK-Server", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
-# Cookie phiên: HttpOnly (mặc định của Starlette), Secure, SameSite=Lax
+# Cookie phiên: HttpOnly (mặc định của Starlette), Secure, SameSite=Lax, hạn 12 giờ (F5)
 app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, session_cookie="ogk_session",
-                   same_site="lax", https_only=config.COOKIE_SECURE, max_age=8 * 3600)
+                   same_site="lax", https_only=config.COOKIE_SECURE, max_age=config.SESSION_MAX_AGE)
 
 
 @app.middleware("http")

@@ -218,3 +218,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# OGK runtime secrets, logs & local database
+backend-server/ogk-server/data/.session_secret
+backend-server/ogk-server/data/.master_key
+backend-server/ogk-server/data/*.db
+backend-server/ogk-server/data/*.db-shm
+backend-server/ogk-server/data/*.db-wal
+backend-server/ogk-server/certs/server.key
+child-agent/src/agent_config.json
+server.log
+server_err.log

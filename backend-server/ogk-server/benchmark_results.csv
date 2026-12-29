@@ -1,0 +1,4 @@
+metric,n,p50_ms,p95_ms,max_ms,mean_ms
+ws_command,40,71.65,83.97,110.23,72.46
+policy_apply,40,120.19,148.31,158.21,123.33
+heartbeat_api,40,65.08,75.59,80.44,64.71

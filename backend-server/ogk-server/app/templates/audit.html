@@ -10,11 +10,10 @@
 <div class="section-card panel-enter mb-6">
   <div class="section-card-body flex flex-wrap items-center justify-between gap-4">
     <div>
-      <p class="text-[11px] font-bold uppercase tracking-widest text-brand-700 mb-1">Minh bạch hoạt động</p>
-      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Nhật ký thay đổi của {{ child.name }}</h1>
-      <p class="text-slate-500 text-sm mt-1">Mọi thay đổi về quy tắc, lệnh điều khiển hay yêu cầu xin thêm giờ đều được lưu vết rõ ràng để phụ huynh và con cùng theo dõi. Dữ liệu được lưu trữ tối đa {{ config.RETENTION_DAYS }} ngày.</p>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Nhật ký thay đổi · {{ child.name }}</h1>
+      <p class="text-slate-500 text-sm mt-1">Lưu trữ trong {{ config.RETENTION_DAYS }} ngày gần nhất.</p>
     </div>
-    <div class="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+    <div class="tile px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
       <div class="text-xs text-slate-500">Tổng bản ghi</div>
       <div class="text-lg font-bold text-slate-900">{{ total }}</div>
     </div>
@@ -23,7 +22,7 @@
 
 {% for g in groups %}
 <div class="section-divider">
-  <span class="section-divider-label">{{ g.label }} ({{ g['items']|length }})</span>
+  <span class="section-divider-label">{{ g.label }} <span class="ml-1 inline-grid place-items-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-slate-200 text-slate-700 text-[10px] tracking-normal">{{ g['items']|length }}</span></span>
   <span class="section-divider-bar"></span>
 </div>
 
@@ -50,7 +49,11 @@
         {% endif %}
         <details class="mt-2 text-xs text-slate-400">
           <summary class="cursor-pointer select-none hover:text-slate-600 transition-colors">Chi tiết kỹ thuật</summary>
-          <div class="mt-1 font-mono text-[11px] text-slate-500">Mã hành động: {{ it.code }} · Địa chỉ IP: {{ it.ip or '—' }}</div>
+          <div class="mt-1 font-mono text-[11px] text-slate-500 space-y-1">
+            <div>Mã hành động: {{ it.code }} · Địa chỉ IP: {{ it.ip or '—' }}</div>
+            {% if it.old_raw %}<div class="break-all bg-slate-50 border border-slate-200 rounded-lg px-2 py-1"><b>Giá trị cũ:</b> {{ it.old_raw }}</div>{% endif %}
+            {% if it.new_raw %}<div class="break-all bg-slate-50 border border-slate-200 rounded-lg px-2 py-1"><b>Giá trị mới:</b> {{ it.new_raw }}</div>{% endif %}
+          </div>
         </details>
       </div>
     </li>
@@ -59,7 +62,7 @@
 </div>
 {% else %}
 <div class="section-card p-10 text-center text-slate-500">
-  Chưa có ghi nhận nào. Khi có thay đổi đầu tiên, thông tin sẽ xuất hiện tại đây.
+  Chưa có hoạt động nào được ghi nhận.
 </div>
 {% endfor %}
 {% endblock %}

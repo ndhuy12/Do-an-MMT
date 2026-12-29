@@ -4,16 +4,14 @@
 <div class="section-card panel-enter mb-6">
   <div class="section-card-body flex flex-wrap items-center justify-between gap-4">
     <div>
-      <p class="text-[11px] font-bold uppercase tracking-widest text-brand-700 mb-1">Bảng điều khiển phụ huynh</p>
-      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Quản lý hồ sơ của con</h1>
-      <p class="text-slate-500 text-sm mt-1">Chọn một hồ sơ bên dưới để theo dõi hoạt động và thiết lập quy tắc sử dụng máy tính.</p>
+      <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Hồ sơ của con</h1>
     </div>
     <div class="flex items-center gap-3">
-      <div class="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+      <div class="tile px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
         <div class="text-xs text-slate-500">Hồ sơ</div>
         <div class="text-lg font-bold text-slate-900">{{ children|length }}</div>
       </div>
-      <div class="px-4 py-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-center">
+      <div class="tile tile-good px-4 py-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-center">
         <div class="text-xs text-emerald-700">Đang trực tuyến</div>
         <div class="text-lg font-bold text-emerald-800">{{ online_ids|length }}</div>
       </div>
@@ -23,17 +21,17 @@
 
 {% if reqs %}
 <div class="section-divider">
-  <span class="section-divider-label warn">Yêu cầu đang chờ duyệt ({{ reqs|length }})</span>
+  <span class="section-divider-label warn">Yêu cầu chờ duyệt <span class="ml-1 inline-grid place-items-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-amber-500 text-white text-[10px] tracking-normal">{{ reqs|length }}</span></span>
   <span class="section-divider-bar"></span>
 </div>
 
-<section class="section-card border-amber-300/90 panel-enter">
+<section class="section-card tone-warn border-amber-300/90 panel-enter">
   <div class="section-card-head bg-amber-50/90 border-b border-amber-200">
-    <h2 class="font-semibold text-amber-950 text-sm">Có {{ reqs|length }} yêu cầu xin thêm thời gian đang chờ phụ huynh phản hồi</h2>
+    <h2 class="font-semibold text-amber-950 text-sm">Có {{ reqs|length }} yêu cầu xin thêm giờ</h2>
   </div>
   <div class="section-card-body divide-y divide-slate-100 py-2">
     {% for r in reqs %}
-    <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+    <div class="row-hover flex flex-wrap items-center justify-between gap-3 py-3 px-3 -mx-3">
       <div class="text-sm text-slate-700">
         <span class="font-semibold text-slate-900">{{ child_names[r.child_id] }}</span>
         xin thêm <span class="font-semibold text-brand-700">{{ r.minutes }} phút</span>
@@ -99,8 +97,7 @@
   {% else %}
   <div class="sm:col-span-2 lg:col-span-3 section-card p-10 text-center">
     <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-slate-100 border border-slate-200 grid place-items-center text-slate-400 font-bold text-lg">0</div>
-    <p class="font-semibold text-slate-800">Chưa có hồ sơ nào được tạo</p>
-    <p class="text-sm text-slate-500 mt-1">Nhập tên của con vào biểu mẫu bên dưới để bắt đầu thiết lập.</p>
+    <p class="font-semibold text-slate-800">Chưa có hồ sơ nào</p>
   </div>
   {% endfor %}
 </section>
@@ -114,18 +111,53 @@
 <form method="post" action="/children" class="section-card panel-enter">
   <div class="section-card-head">
     <h2 class="font-semibold text-slate-900 text-sm">Tạo hồ sơ quản lý mới</h2>
-    <p class="text-xs text-slate-500 mt-0.5">Mỗi hồ sơ có bộ quy tắc thời gian, danh sách chặn và nhật ký hoạt động riêng biệt.</p>
   </div>
   <div class="section-card-body flex flex-col sm:flex-row gap-3">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <input name="name" required maxlength="80"
            data-msg-required="Vui lòng nhập tên của con."
-           placeholder="Tên của con, ví dụ: Minh Anh"
-           class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/25 transition">
+           placeholder="Tên của con"
+           class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:border-brand-600">
     <button class="interactive-opt bg-brand-600 hover:bg-brand-800 text-white rounded-xl px-6 py-2.5 text-sm font-semibold shadow-sm whitespace-nowrap">
       + Thêm hồ sơ con
     </button>
   </div>
 </form>
 {% endif %}
+<script>
+(function () {
+  let lastSig = null;
+  let pendingReload = false;
+  function isTyping() {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    const nameInput = document.querySelector('input[name="name"]');
+    return !!(nameInput && nameInput.value.trim().length > 0);
+  }
+  async function checkState() {
+    if (document.visibilityState !== 'visible') return;
+    try {
+      const r = await fetch('/api/ui/state', { credentials: 'same-origin', cache: 'no-store' });
+      if (!r.ok) return;
+      const data = await r.json();
+      if (lastSig === null) {
+        lastSig = data.sig;
+        return;
+      }
+      if (data.sig !== lastSig) {
+        lastSig = data.sig;
+        pendingReload = true;
+      }
+      if (pendingReload && !isTyping()) {
+        pendingReload = false;
+        location.reload();
+      }
+    } catch (_) {}
+  }
+  checkState();
+  setInterval(checkState, 3000);
+})();
+</script>
 {% endblock %}

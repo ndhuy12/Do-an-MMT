@@ -1,0 +1,1162 @@
+\documentclass[a4paper,12pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[T5]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{indentfirst}
+\usepackage{array}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\geometry{
+    a4paper,
+    left=25mm,
+    right=25mm,
+    top=20mm,
+    bottom=20mm
+}
+
+\setlength{\parindent}{1.27cm}
+\setlength{\parskip}{6pt}
+\setlength{\tabcolsep}{4pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\headheight}{15pt}
+\sloppy
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{BÁO CÁO ĐỒ ÁN MẠNG MÁY TÍNH}
+\rhead{\textit{OpenGuard Kids}}
+\rfoot{Trang \thepage}
+
+\begin{document}
+\pagenumbering{roman}
+
+% ==============================================================================
+% TRANG BÌA (CHUẨN DỄ EXPORT SANG WORD, KHÔNG DÙNG TIKZ HAY TITLEPAGE)
+% ==============================================================================
+\thispagestyle{empty}
+\begin{center}
+    \textbf{\large ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH} \\
+    \textbf{\large TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN} \\
+    \textbf{KHOA CÔNG NGHỆ THÔNG TIN}
+
+    \vspace{1.2cm}
+
+    \includegraphics[width=0.28\textwidth]{1.Logo chinh.png}
+
+    \vspace{1.2cm}
+
+    \textbf{\large BÁO CÁO ĐỒ ÁN MÔN HỌC: MẠNG MÁY TÍNH}
+
+    \vspace{0.5cm}
+
+    \textbf{\LARGE OPENGUARD KIDS}
+
+    \vspace{0.35cm}
+
+    \textbf{\normalsize XÂY DỰNG ỨNG DỤNG HỖ TRỢ QUẢN LÝ VIỆC SỬ DỤNG MÁY TÍNH CỦA TRẺ EM}
+
+    \vspace{0.25cm}
+
+    \textit{``Công cụ đồng hành, không phải phần mềm theo dõi lén''}
+
+    \vspace{1.4cm}
+
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{|p{0.28\textwidth}|p{0.42\textwidth}|p{0.20\textwidth}|}
+        \hline
+        \textbf{Giảng viên hướng dẫn} & [Điền họ tên Giảng viên 1] \newline [Điền họ tên Giảng viên 2] & \\
+        \hline
+        \textbf{Nhóm thực hiện} & [Điền tên nhóm] & \\
+        \hline
+        \textbf{Thành viên} & [Họ và tên Thành viên 1] \newline [Họ và tên Thành viên 2] \newline [Họ và tên Thành viên 3] & [MSSV 1] \newline [MSSV 2] \newline [MSSV 3] \\
+        \hline
+        \textbf{Lớp} & [Điền mã lớp] & \\
+        \hline
+    \end{tabular}
+
+    \vspace{2.2cm}
+
+    \textbf{THÀNH PHỐ HỒ CHÍ MINH, 2026}
+\end{center}
+
+\newpage
+
+% ==============================================================================
+% LỜI CẢM ƠN
+% ==============================================================================
+\section*{Lời cảm ơn}
+\addcontentsline{toc}{section}{Lời cảm ơn}
+
+Nhóm chúng em xin gửi lời cảm ơn chân thành đến quý Thầy, Cô phụ trách môn \textbf{Mạng Máy Tính} tại \textbf{Khoa Công nghệ Thông tin, Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM}. Qua các bài giảng và hướng dẫn trong học kỳ, nhóm đã nắm vững hơn cơ chế hoạt động của các giao thức mạng như DNS, HTTPS, TLS và WebSocket, quản trị dịch vụ trên Windows cũng như các nguyên tắc thiết kế hệ thống an toàn, tôn trọng quyền riêng tư khi thực hiện đồ án \textbf{OpenGuard Kids}.
+
+Nhóm cũng xin cảm ơn quý Thầy, Cô và các bạn cùng lớp đã đóng góp ý kiến trong quá trình kiểm thử và hoàn thiện sản phẩm. Do thời gian thực hiện và kinh nghiệm thực tế còn hạn chế, báo cáo và chương trình khó tránh khỏi thiếu sót. Nhóm rất mong nhận được ý kiến nhận xét của quý Thầy, Cô để tiếp tục cải thiện tốt hơn.
+
+Chúng em xin chân thành cảm ơn!
+
+\vspace{0.8cm}
+\noindent \textbf{Nhóm thực hiện đồ án OpenGuard Kids} \\
+Thành phố Hồ Chí Minh, năm 2026.
+
+\newpage
+
+% ==============================================================================
+% PHÂN CÔNG CÔNG VIỆC VÀ TỰ ĐÁNH GIÁ ĐÓNG GÓP
+% ==============================================================================
+\section*{Phân công công việc và Tự đánh giá đóng góp}
+\addcontentsline{toc}{section}{Phân công công việc và Tự đánh giá đóng góp}
+
+Đồ án được thực hiện bởi nhóm 03 sinh viên trong 06 tuần. Nhằm bảo đảm tiến độ, khả năng tích hợp thông suốt giữa các tầng hệ thống và phục vụ vấn đáp cá nhân, nhóm chia thành ba phân hệ kỹ thuật chính kết hợp rà soát mã nguồn chéo và kiểm thử tích hợp chung. Bảng 1 trình bày phân công nhiệm vụ và tỷ lệ tự đánh giá đóng góp của từng thành viên.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.22}
+    \caption{Phân công công việc và tự đánh giá mức độ đóng góp của nhóm}
+    \label{tab:contribution}
+    \footnotesize
+    \begin{tabular}{|p{0.18\textwidth}|p{0.19\textwidth}|p{0.43\textwidth}|p{0.09\textwidth}|}
+        \hline
+        \textbf{Thành viên} & \textbf{Phân hệ phụ trách} & \textbf{Các hạng mục công việc chính} & \textbf{Đóng góp (\%)} \\
+        \hline
+        \textbf{Thành viên 1} \newline [Họ tên TV1] \newline [MSSV 1] &
+        Hạ tầng mạng và kiểm soát tiến trình \newline \texttt{parent-app/} &
+        - Xây dựng Local DNS Proxy RFC 1035 tại \texttt{127.0.0.1:53}, cây \texttt{ReverseDomainTrie}, bảng 217 tên miền và bộ 60 tên miền kiểm thử. \newline
+        - Cưỡng chế SafeSearch, đối phó DoH/DoT ba lớp và khóa DNS card mạng. \newline
+        - Hiện thực \texttt{ProcessGuard} kiểm soát ứng dụng theo tên và mã băm SHA-256. \newline
+        - Viết kiểm thử hạ tầng, đo benchmark DNS và soạn mục M1, M2, M3. &
+        \textbf{33,3\%} \\
+        \hline
+        \textbf{Thành viên 2} \newline [Họ tên TV2] \newline [MSSV 2] &
+        Máy chủ, Dashboard và bảo mật \newline \texttt{backend-server/} &
+        - Xây dựng máy chủ FastAPI, Uvicorn TLS 1.2+, CSDL SQLite WAL 13 bảng và kênh WebSocket Hub. \newline
+        - Hiện thực xác thực Argon2id, TOTP 2FA, phiên 12 giờ, chống CSRF/IDOR, ký HMAC chính sách, Audit Log và tự xóa 90 ngày. \newline
+        - Thiết kế Dashboard phụ huynh và trẻ kèm đồng hồ chọn khung giờ 24 giờ, bộ nhận diện logo mới, xuất CSV/PDF, tạm nghỉ 2 giờ và nhiệm vụ thưởng giờ. \newline
+        - Viết bộ kiểm thử máy chủ, đo benchmark Server/WS và soạn tài liệu riêng tư, mô hình mối đe dọa. &
+        \textbf{33,3\%} \\
+        \hline
+        \textbf{Thành viên 3} \newline [Họ tên TV3] \newline [MSSV 3] &
+        Dịch vụ Agent, Tray UI và tích hợp \newline \texttt{child-agent/} &
+        - Hiện thực dịch vụ Windows \texttt{OGKAgent} chạy dưới \texttt{LocalSystem} kèm SCM Recovery và giao tiếp Named Pipe IPC. \newline
+        - Xây dựng \texttt{TrustedClock} chống lùi giờ, đếm thời gian thực, nhắc nghỉ mắt 20-20-20 và kho SQLite mã hóa DPAPI/AES-GCM. \newline
+        - Hiện thực đồng bộ ngoại tuyến \texttt{SyncWorker}, ghim TLS, giao diện Tray UI dành riêng cho trẻ và chốt chống theo dõi lén. \newline
+        - Hoàn thiện kịch bản cài đặt và gỡ cài đặt một chạm, kiểm thử Agent, tích hợp đầu cuối và soạn mục M5, M6. &
+        \textbf{33,4\%} \\
+        \hline
+        \textbf{Tổng cộng} & Toàn bộ hệ thống & Hoàn thành đầy đủ sản phẩm, kiểm thử và báo cáo kỹ thuật & \textbf{100,0\%} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\newpage
+
+% ==============================================================================
+% TÓM TẮT
+% ==============================================================================
+\section*{Tóm tắt}
+\addcontentsline{toc}{section}{Tóm tắt}
+
+Khi học sinh độ tuổi 6 đến 11 ngày càng sử dụng máy tính nhiều cho học trực tuyến và giải trí, các gia đình cần một giải pháp giúp cân bằng thời gian và bảo vệ an toàn Internet cho trẻ. Tuy nhiên, nhiều phần mềm thương mại hiện nay hoạt động khép kín, chụp màn hình định kỳ, lưu toàn bộ lịch sử tìm kiếm hoặc chạy ẩn hoàn toàn. Cách làm này vừa xâm phạm dữ liệu cá nhân của trẻ, vừa tiềm ẩn nguy cơ bị lạm dụng thành phần mềm theo dõi lén người trưởng thành.
+
+Đồ án \textbf{OpenGuard Kids} xây dựng một hệ thống client--server hoàn chỉnh trên nền tảng Windows 10 và Windows 11 bản 64-bit theo triết lý \textit{``Công cụ đồng hành, không phải phần mềm theo dõi lén''}. Kiến trúc hệ thống gồm ba thành phần chính. Thứ nhất là dịch vụ \textbf{OGK-Agent} chạy dưới tài khoản \texttt{LocalSystem} có khả năng tự khởi động lại bằng SCM Recovery, tích hợp máy chủ DNS cục bộ chuẩn RFC 1035 tại \texttt{127.0.0.1:53}, cấu trúc \texttt{ReverseDomainTrie} phân loại 217 tên miền thuộc 6 nhóm, cưỡng chế SafeSearch, đối phó DoH/DoT ba lớp, kiểm soát tiến trình theo mã băm SHA-256, đồng hồ tin cậy chống chỉnh giờ và kho dữ liệu SQLite mã hóa AES-256-GCM kết hợp Windows DPAPI. Thứ hai là giao diện cục bộ \textbf{OGK-Tray UI} trên máy trẻ luôn hiển thị rõ ràng với biểu tượng khiên OpenGuard Kids, tập trung hoàn toàn vào trải nghiệm của trẻ qua màn hình \textit{``Hôm nay em đã dùng gì''}, cảnh báo trước 10, 5 và 1 phút, khoảng ân hạn 60 giây, nhắc nghỉ mắt 20-20-20 và cơ chế tự dừng bộ lọc nếu biểu tượng khay hệ thống bị ẩn. Thứ ba là máy chủ \textbf{OGK-Server} và \textbf{Dashboard web} dựng bằng FastAPI, Uvicorn TLS 1.2+, SQLite WAL, WebSocket lệnh khẩn, chữ ký toàn vẹn HMAC-SHA256, bộ chọn khung giờ dạng đồng hồ 24 giờ, phân quyền chống IDOR, xác thực Argon2id kèm TOTP 2FA và tự xóa dữ liệu sau 90 ngày.
+
+Kết quả kiểm chứng cho thấy toàn bộ \textbf{80/80 bài kiểm thử tự động} đều đạt, gồm 58 kiểm thử phía máy chủ, 9 kiểm thử Child-Agent, 7 kiểm thử hạ tầng mạng và 6 kịch bản tích hợp đầu cuối. Trong phép đo thực nghiệm M4, bộ lọc DNS chặn đạt \textbf{50/50} tên miền kiểm thử, đạt tỷ lệ 100,0\% với \textbf{0/20} dương tính giả trên tập tên miền giáo dục. Độ trễ chặn DNS cục bộ đạt \textbf{1,101 ms} ở phân vị $p_{50}$ và \textbf{1,441 ms} ở $p_{95}$; độ trễ lệnh khẩn WebSocket đạt \textbf{71,65 ms} ở $p_{50}$ và \textbf{83,97 ms} ở $p_{95}$, đáp ứng tốt ngưỡng dưới 5.000 ms; độ trễ áp dụng chính sách đạt \textbf{120,19 ms} ở $p_{50}$ và \textbf{148,31 ms} ở $p_{95}$, đáp ứng ngưỡng dưới 60.000 ms của đề bài.
+
+\newpage
+
+% ==============================================================================
+% MỤC LỤC, DANH MỤC HÌNH VẼ VÀ BẢNG BIỂU
+% ==============================================================================
+\setlength{\parskip}{0pt}
+\tableofcontents
+\newpage
+\listoffigures
+\addcontentsline{toc}{section}{Danh mục hình vẽ}
+\listoftables
+\addcontentsline{toc}{section}{Danh mục bảng biểu}
+\newpage
+\setlength{\parskip}{8pt}
+
+\pagenumbering{arabic}
+\onehalfspacing
+
+% ==============================================================================
+% PHẦN 1: GIỚI THIỆU ĐỀ TÀI VÀ PHẠM VI HỆ THỐNG
+% ==============================================================================
+\section{Giới thiệu đề tài và Phạm vi hệ thống}
+
+\subsection{Đặt vấn đề và Bối cảnh thực tiễn}
+Sự phổ biến của máy tính cá nhân và học tập trực tuyến mang lại nhiều cơ hội tiếp cận tri thức cho học sinh lứa tuổi 6 đến 11, nhưng cũng đặt ra nhiều thách thức cho phụ huynh. Trẻ dễ sử dụng thiết bị quá giờ gây ảnh hưởng đến thị lực và giấc ngủ, vô tình tiếp xúc với mạng xã hội hay nội dung không phù hợp lứa tuổi, hoặc bị phân tâm bởi trò chơi trực tuyến ngay trong khung giờ học.
+
+Nhiều công cụ kiểm soát phụ huynh hiện có lại đi theo hướng giám sát áp đặt như cài đặt ẩn, chụp màn hình định kỳ, lưu toàn bộ lịch sử tìm kiếm hoặc ghi nhận phím gõ. Cách tiếp cận này kéo theo hai hệ quả lớn. Một là xâm phạm dữ liệu cá nhân nhạy cảm của trẻ em và trái với nguyên tắc thu thập tối thiểu theo \textbf{Nghị định 13/2023/NĐ-CP} [8] về bảo vệ dữ liệu cá nhân. Hai là kiến trúc chạy ẩn kết hợp thu thập sâu rất dễ bị lạm dụng để theo dõi trái phép người trưởng thành.
+
+Từ bài toán kỹ thuật hệ thống và mạng máy tính gắn liền với đạo đức công nghệ, nhóm xây dựng \textbf{OpenGuard Kids} nhằm chứng minh một ứng dụng quản lý thời gian và lọc nội dung có thể hoạt động hiệu quả, vững chắc trước các cách vượt rào phổ biến mà vẫn giữ được tính minh bạch và tôn trọng tối đa quyền riêng tư của trẻ.
+
+\subsection{Triết lý thiết kế và Năm nguyên tắc cốt lõi}
+Toàn bộ thiết kế của hệ thống bám sát khẩu hiệu \textit{``Công cụ đồng hành, không phải phần mềm theo dõi lén''}, thể hiện qua năm nguyên tắc bắt buộc từ tầng giao thức đến giao diện:
+\begin{enumerate}
+    \item \textbf{NT1 -- Minh bạch tuyệt đối, không có chế độ ẩn:} Biểu tượng \texttt{OGK-Agent} luôn hiển thị rõ trên khay hệ thống và mọi lần chặn ứng dụng hay trang web đều có thông báo giải thích lý do. Nếu cơ chế giám sát phát hiện biểu tượng khay hệ thống ngừng báo hiệu hiển thị quá 30 giây, dịch vụ tự động tạm dừng mọi bộ lọc thay vì tiếp tục chạy ngầm.
+    \item \textbf{NT2 -- Tối thiểu hóa dữ liệu:} Lược đồ sự kiện chỉ lưu đúng 7 trường chuẩn của mục F3. Hệ thống chỉ ghi tên ứng dụng hoặc tên miền cấp hai như \texttt{khanacademy.org}, tuyệt đối không lưu đường dẫn URL đầy đủ, từ khóa tìm kiếm, nội dung tin nhắn, bàn phím, ảnh chụp màn hình, webcam hay micro.
+    \item \textbf{NT3 -- Sự đồng ý hợp pháp và quyền xóa dữ liệu:} Bước ghép đôi thiết bị bằng mã 8 ký tự dùng một lần trên trang quản trị của phụ huynh đóng vai trò điểm ghi nhận sự đồng ý rõ ràng của cha mẹ theo Nghị định 13/2023/NĐ-CP. Mọi dữ liệu tự động xóa sau 90 ngày và phụ huynh có nút xóa sạch tức thì trên cả máy chủ lẫn máy trẻ.
+    \item \textbf{NT4 -- Bảo vệ kỹ thuật theo chiều sâu:} Toàn bộ kết nối mạng dùng TLS 1.2+ kèm ghim chứng chỉ SPKI-SHA256; gói chính sách được ký HMAC-SHA256 chống giả mạo; dữ liệu nhạy cảm trên đĩa được mã hóa AES-256-GCM với khóa bọc bằng Windows DPAPI và khóa quyền truy cập Windows ACL.
+    \item \textbf{NT5 -- Trẻ được xem cùng dữ liệu và nhật ký kiểm toán:} Qua màn hình \textit{``Hôm nay em đã dùng gì''} trên ứng dụng cục bộ và tài khoản chỉ-đọc \texttt{child\_view} trên web, trẻ nhìn thấy cùng số liệu thời gian, cùng danh sách ứng dụng, tên miền và toàn bộ nhật ký kiểm toán \texttt{audit\_log} ghi lại mỗi lần phụ huynh đổi quy tắc hay gửi lệnh.
+\end{enumerate}
+
+\subsection{Nền tảng, Công nghệ và Phạm vi triển khai}
+Hệ thống được thiết kế để cài đặt gọn trên một máy Windows sạch trong vòng dưới 15 phút:
+\begin{itemize}
+    \item \textbf{Nền tảng đích phía Agent:} Windows 10 và Windows 11 bản 64-bit; dịch vụ nền chạy dưới tài khoản \texttt{LocalSystem} còn ứng dụng khay hệ thống chạy trong phiên tài khoản chuẩn của trẻ.
+    \item \textbf{Công nghệ máy chủ và giao diện web:} Python 3.11+ đã kiểm thử thực tế trên Python 3.14, FastAPI, Uvicorn TLS 1.2+, SQLAlchemy 2.0, SQLite chế độ WAL, Jinja2, HTMX, Tailwind CSS, \texttt{argon2-cffi}, \texttt{cryptography} và \texttt{websockets}.
+    \item \textbf{Thư viện hệ thống phía Agent:} \texttt{pywin32} phục vụ Windows Service, Named Pipe, DPAPI, ACL và phiên WTS; \texttt{psutil}, \texttt{pystray}, \texttt{Pillow}, \texttt{tkinter}, \texttt{httpx} và \texttt{ctypes} gọi Win32 API cho kiểm tra trạng thái nhàn rỗi và khóa màn hình.
+    \item \textbf{Kiểm thử và đo hiệu năng:} \texttt{pytest}, \texttt{httpx} TestClient cùng hai kịch bản đo hiệu năng tự động \texttt{benchmark\_dns\_m4.py} và \texttt{benchmark\_m4.py}.
+\end{itemize}
+
+\subsection{Tổng hợp mức độ đáp ứng yêu cầu đề bài}
+Hệ thống hoàn thành đầy đủ toàn bộ yêu cầu bắt buộc, các hạng mục nên có và các tính năng mở rộng điểm thưởng trong đặc tả đồ án, được đối chiếu trong Bảng 2.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.18}
+    \caption{Đối chiếu mức độ hoàn thành các yêu cầu chức năng và phi chức năng}
+    \label{tab:req_summary}
+    \footnotesize
+    \begin{tabular}{|p{0.09\textwidth}|p{0.14\textwidth}|p{0.54\textwidth}|p{0.12\textwidth}|}
+        \hline
+        \textbf{Nhóm} & \textbf{Mức độ} & \textbf{Yêu cầu trong đặc tả đồ án} & \textbf{Trạng thái} \\
+        \hline
+        F1 & Bắt buộc & Hạn mức ngày linh hoạt, lịch tuần $7 \times 48$, đếm thời gian thực bỏ qua khóa máy và nhàn rỗi trên 5 phút, cảnh báo 10--5--1 phút kèm ân hạn 60 giây, chống lùi đồng hồ 3 giờ & \textbf{Đạt 100\%} \\
+        \hline
+        F1 & Nên có & Ngân sách thời gian độc lập theo nhóm ứng dụng học tập, trò chơi, video và mạng xã hội & \textbf{Đạt 100\%} \\
+        \hline
+        F1 & Có thì tốt & Thưởng thêm thời gian dùng máy khi trẻ hoàn thành nhiệm vụ phụ huynh giao & \textbf{Đạt 100\%} \\
+        \hline
+        F2 & Bắt buộc & Chặn ứng dụng theo tên và SHA-256 kèm hộp thoại giải thích; DNS Proxy \texttt{127.0.0.1:53} chặn wildcard đạt ít nhất 95\% và 0\% dương tính giả giáo dục; 6 nhóm trên 200 tên miền; cưỡng chế SafeSearch & \textbf{Đạt 100\%} \\
+        \hline
+        F2 & Nên có & Đối phó DoH bằng Canary, 21 điểm cuối, Group Policy và Firewall IP; chặn DoT cổng TCP 853; khóa DNS tự động mỗi 5 giây & \textbf{Đạt 100\%} \\
+        \hline
+        F3 & Bắt buộc & Lược đồ sự kiện đúng 7 trường chuẩn, chuẩn hóa tên miền cấp 2; Dashboard đủ biểu đồ, Top 10, lượt chặn và yêu cầu; màn hình minh bạch cho trẻ; tự xóa 90 ngày và xóa hai đầu; tài liệu riêng tư kèm bản cho trẻ & \textbf{Đạt 100\%} \\
+        \hline
+        F3 & Nên có & Xuất báo cáo tuần ra tệp CSV chuẩn UTF-8 BOM và PDF 1.4 & \textbf{Đạt 100\%} \\
+        \hline
+        F3 & Có thì tốt & Nhắc nghỉ mắt định kỳ theo quy tắc 20-20-20 & \textbf{Đạt 100\%} \\
+        \hline
+        F4 & Bắt buộc & Mô hình 1 phụ huynh : $n$ trẻ : $m$ thiết bị; đồng bộ chính sách dưới 60 giây, lệnh khẩn WebSocket dưới 5 giây; phiên bản hóa và ký HMAC-SHA256; nhật ký kiểm toán trẻ xem được & \textbf{Đạt 100\%} \\
+        \hline
+        F4 & Nên có & Gỡ cài đặt hợp pháp trên máy trẻ cần xác thực mật khẩu phụ huynh và ghi nhật ký & \textbf{Đạt 100\%} \\
+        \hline
+        F4 & Có thì tốt & Chế độ tạm nghỉ của phụ huynh trong 2 giờ có ghi nhật ký kiểm toán & \textbf{Đạt 100\%} \\
+        \hline
+        F5 & Bắt buộc và nên có & Argon2id tối thiểu 10 ký tự, khóa 15 phút sau 5 lần sai, giới hạn theo IP, TOTP 2FA; phiên 12 giờ hủy phía máy chủ, cookie an toàn, CSRF; TLS 1.2+ ghim chứng chỉ; token xoay vòng và thu hồi; AES-256-GCM, DPAPI, ACL; chống IDOR; 14 mối đe dọa STRIDE, ASVS; chống theo dõi lén & \textbf{Đạt 100\%} \\
+        \hline
+        M1--M6 & Bắt buộc & Đủ 6 hạng mục kỹ thuật hệ thống và mạng kèm số liệu đo thực nghiệm và 80/80 kiểm thử đạt & \textbf{Đạt 100\%} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+% ==============================================================================
+% PHẦN 2: KIẾN TRÚC HỆ THỐNG VÀ GIAO THỨC MẠNG
+% ==============================================================================
+\section{Kiến trúc hệ thống và Giao thức mạng}
+
+\subsection{Sơ đồ kiến trúc tổng thể và Ranh giới tin cậy}
+Hệ thống OpenGuard Kids tổ chức theo mô hình client--server phân tách rõ ba ranh giới tin cậy để ngăn leo thang đặc quyền và bảo toàn chính sách cùng bộ đếm thời gian, như thể hiện ở Hình 1.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{diagrams_png/01_kien_truc_trust_boundaries.png}
+    \caption{Kiến trúc tổng thể hệ thống OpenGuard Kids và ba ranh giới tin cậy}
+    \label{fig:arch_trust}
+\end{figure}
+
+Ba vùng tin cậy được phân định cụ thể như sau:
+\begin{enumerate}
+    \item \textbf{Vùng 1 -- Phiên người dùng của trẻ, không tin cậy:} Chạy dưới tài khoản chuẩn Windows, gồm trình duyệt web, ứng dụng học tập, giải trí và giao diện khay hệ thống \texttt{OGK-Tray UI}. Mọi yêu cầu xuất phát từ Vùng 1 như truy vấn DNS, yêu cầu xin thêm giờ hay thông báo nhàn rỗi đều phải được kiểm tra hợp lệ tại Vùng 2.
+    \item \textbf{Vùng 2 -- Dịch vụ đặc quyền \texttt{LocalSystem} trên máy trẻ, tin cậy cục bộ:} Gồm dịch vụ \texttt{OGKAgent} nhúng trực tiếp \texttt{InfraEngine} gồm DNS Proxy \texttt{127.0.0.1:53}, \texttt{ProcessGuard} và \texttt{DNSLock}, bộ đếm \texttt{ScreenTimeEngine}, \texttt{SyncWorker} cùng kho lưu trữ cục bộ tại \texttt{C:\textbackslash ProgramData\textbackslash OGK}. Toàn bộ cấu hình bí mật và cơ sở dữ liệu đệm được khóa quyền Windows ACL chỉ cho \texttt{SYSTEM} và \texttt{Administrators} ghi, đồng thời mã hóa AES-256-GCM với khóa bọc bởi Windows DPAPI.
+    \item \textbf{Vùng 3 -- Máy chủ \texttt{OGK-Server} và Bảng điều khiển web, tin cậy:} Chạy FastAPI và Uvicorn TLS 1.2+ trong mạng LAN hoặc VPS phòng lab, lưu trữ trên SQLite WAL. Mọi truy vấn dữ liệu trẻ và thiết bị đều kiểm tra quyền sở hữu ở tầng SQL, còn các API từ Agent luôn xác định \texttt{device\_id} và \texttt{child\_id} trực tiếp từ Bearer Token đã xác thực.
+\end{enumerate}
+
+\subsection{Thành phần hệ thống và Trách nhiệm kỹ thuật}
+Bảng 3 tóm tắt năm thành phần kiến trúc cùng ánh xạ tới vị trí mã nguồn thực tế trong dự án.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Phân rã năm thành phần kiến trúc và trách nhiệm kỹ thuật}
+    \label{tab:components}
+    \footnotesize
+    \begin{tabular}{|p{0.18\textwidth}|p{0.25\textwidth}|p{0.48\textwidth}|}
+        \hline
+        \textbf{Thành phần} & \textbf{Vị trí mã nguồn} & \textbf{Trách nhiệm chính và đặc điểm kỹ thuật} \\
+        \hline
+        \textbf{OGK-Agent Service} &
+        \texttt{child-agent/src/} \newline \texttt{parent-app/ogk\_infra/} &
+        Dịch vụ Windows \texttt{OGKAgent} chạy dưới \texttt{LocalSystem}, tự khởi động lại bằng SCM Recovery sau 5 giây. Điều phối DNS Proxy RFC 1035 tại \texttt{127.0.0.1:53} và \texttt{[::1]:53}, chặn tiến trình theo tên và SHA-256, đếm thời gian bằng \texttt{TrustedClock}, đồng bộ REST/WebSocket và giám sát chống theo dõi lén. \\
+        \hline
+        \textbf{OGK-Agent Tray UI} &
+        \texttt{child-agent/src/tray\_ui/} \newline \texttt{ogk\_dialogs.py} &
+        Giao diện cục bộ dành riêng cho trẻ chạy bằng \texttt{pystray} và \texttt{tkinter}, mang biểu tượng khiên OGK đồng bộ tông xanh cyan--navy và đã bỏ toàn bộ đường dẫn mở trang web phụ huynh. Hiển thị thời gian còn lại, danh sách \textit{``Hôm nay em đã dùng gì''}, hộp thoại giải thích lý do chặn, gửi xin thêm giờ, nhắc nghỉ mắt 20-20-20 và phát nhịp tim \texttt{icon\_visible=True} mỗi 2,5 giây qua Named Pipe. \\
+        \hline
+        \textbf{OGK-Server} &
+        \texttt{backend-server/ogk-server/} \newline \texttt{app/} &
+        Máy chủ FastAPI và Uvicorn TLS 1.2+, dùng SQLite WAL với \texttt{busy\_timeout=5000}. Xử lý đăng nhập Argon2id, TOTP 2FA, phiên 12 giờ, ghép đôi thiết bị, phát hành chính sách ký HMAC-SHA256, WebSocket Hub, nhận lô sự kiện chống trùng, ghi Audit Log và tác vụ tự xóa 90 ngày. \\
+        \hline
+        \textbf{Dashboard Web} &
+        \texttt{backend-server/ogk-server/} \newline \texttt{app/templates/} &
+        Giao diện web dựng bằng Jinja2, HTMX và Tailwind CSS, đồng bộ nhận diện logo khiên OGK và tương thích màn hình điện thoại. Hỗ trợ lịch $7 \times 48$ kèm bộ chọn đồng hồ tròn 24 giờ, hạn mức, ngân sách nhóm, kéo-thả tệp \texttt{.exe} tính SHA-256 trên trình duyệt, lệnh khẩn, tạm nghỉ 2 giờ, duyệt nhiệm vụ thưởng giờ, xuất CSV/PDF và màn hình \texttt{child\_view}. \\
+        \hline
+        \textbf{Kho dữ liệu cục bộ} &
+        \texttt{C:\textbackslash ProgramData\textbackslash OGK} \newline \texttt{local\_store.py} &
+        Lưu \texttt{agent.db} bật \texttt{PRAGMA secure\_delete=ON} chứa bản sao chính sách gần nhất, trạng thái dùng trong ngày \texttt{cache:daily\_usage} và hàng đợi \texttt{event\_outbox} cùng tệp \texttt{agent\_config.json}. Khóa ACL chỉ cho \texttt{SYSTEM} và \texttt{Administrators} ghi; dữ liệu nhạy cảm mã hóa AES-256-GCM và DPAPI. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Mô hình dữ liệu quan hệ 1 : n : m}
+Cơ sở dữ liệu phía máy chủ thiết kế theo mô hình 1 phụ huynh quản lý $n$ hồ sơ trẻ và $m$ thiết bị trên nền FastAPI, SQLAlchemy 2.0 và SQLite WAL [10] gồm 13 bảng dữ liệu trong \texttt{app/models.py}:
+\begin{itemize}
+    \item \textbf{Nhóm định danh và phiên làm việc:} Bảng \texttt{users} lưu \texttt{email}, \texttt{pw\_hash}, \texttt{role} thuộc ba vai trò \texttt{parent}, \texttt{child\_view} và \texttt{admin}, \texttt{parent\_id}, \texttt{child\_id}, \texttt{failed\_count}, \texttt{locked\_until}, \texttt{totp\_secret\_enc} và \texttt{totp\_enabled}. Bảng \texttt{user\_sessions} lưu \texttt{sid}, \texttt{user\_id}, \texttt{expires\_at} và \texttt{revoked} giúp hủy phiên ngay phía máy chủ khi đăng xuất.
+    \item \textbf{Nhóm hồ sơ trẻ và thiết bị:} Bảng \texttt{children} lưu \texttt{parent\_id}, \texttt{name} và \texttt{paused\_until}. Bảng \texttt{devices} lưu \texttt{child\_id}, \texttt{name}, \texttt{fingerprint}, \texttt{refresh\_hash}, \texttt{prev\_refresh\_hash}, \texttt{prev\_refresh\_until}, \texttt{last\_seen}, \texttt{policy\_version}, \texttt{used\_sec\_today}, \texttt{agent\_status} và \texttt{revoked}. Ngoài ra có bảng \texttt{revoked\_devices} từ chối tức thì thiết bị bị thu hồi và bảng \texttt{pairing\_codes} lưu mã ghép đôi 8 ký tự dùng một lần.
+    \item \textbf{Nhóm chính sách và lệnh điều khiển:} Bảng \texttt{policies} đặt ràng buộc \texttt{UNIQUE(child\_id, version)}, mỗi lần cập nhật tạo một dòng mới với \texttt{version} tăng dần. Bảng \texttt{commands} lưu loại lệnh gồm \texttt{lock}, \texttt{unlock}, \texttt{add\_time}, \texttt{wipe\_data}, \texttt{pause\_monitoring} và \texttt{resume\_monitoring} cùng mốc thời gian \texttt{delivered\_at}, \texttt{acked\_at} và \texttt{latency\_ms}.
+    \item \textbf{Nhóm thống kê, tương tác và kiểm toán:} Bảng \texttt{events} lưu 7 trường chuẩn F3 kèm \texttt{idempotency\_key} với ràng buộc \texttt{UNIQUE(device\_id, idempotency\_key)} và chỉ mục \texttt{ix\_events\_child\_ts}. Các bảng còn lại gồm \texttt{daily\_usage} tổng hợp theo ngày giờ Việt Nam UTC+7, \texttt{extra\_time\_requests}, \texttt{reward\_tasks} và \texttt{audit\_log} lưu \texttt{ts}, \texttt{actor}, \texttt{ip}, \texttt{action}, \texttt{child\_id}, \texttt{old\_value} và \texttt{new\_value}.
+\end{itemize}
+
+Để tránh lỗi tranh chấp khóa ghi khi nhiều Agent gửi nhịp tim và lô sự kiện đồng thời, \texttt{app/db.py} cấu hình sẵn \texttt{PRAGMA journal\_mode=WAL}, \texttt{PRAGMA synchronous=NORMAL}, \texttt{PRAGMA busy\_timeout=5000} và \texttt{PRAGMA foreign\_keys=ON}.
+
+\subsection{Đặc tả vòng đời và Giao thức truyền thông}
+Toàn bộ kênh giao tiếp giữa máy trẻ và máy chủ vận hành trên HTTPS từ TLS 1.2 trở lên và WebSocket bảo mật WSS, kết hợp xác thực CA và ghim khóa công khai \textbf{SPKI-SHA256}.
+
+\subsubsection{Giao thức ghép đôi thiết bị}
+Phụ huynh tạo mã ghép đôi 8 ký tự trên Dashboard, sinh từ tập 32 ký tự chữ hoa và chữ số đã loại bỏ bốn ký tự dễ nhầm là \texttt{0}, \texttt{O}, \texttt{1} và \texttt{I}, cho không gian khóa $32^8 \approx 1{,}1 \times 10^{12}$ với thời hạn 10 phút. Trên máy trẻ, \texttt{pair\_helper.py} tính dấu vân tay phần cứng từ \texttt{MachineGuid} của Windows bằng SHA-256 rồi gửi tới \texttt{POST /api/v1/enroll}. Máy chủ đánh dấu sử dụng mã bằng lệnh cập nhật nguyên tử \texttt{UPDATE pairing\_codes SET used=1 WHERE code=? AND used=0} để chống tranh chấp đồng thời. Khi thành công, máy chủ ghi sự kiện \texttt{device.enroll} vào \texttt{audit\_log} làm bằng chứng đồng ý hợp pháp, đồng thời cấp phát \texttt{device\_id}, \texttt{access\_token} hạn 15 phút, \texttt{refresh\_token} chỉ lưu bản băm SHA-256 trên máy chủ và khóa \texttt{hmac\_key} dẫn xuất riêng cho thiết bị từ \texttt{MASTER\_KEY}. Quy trình thể hiện tại Hình 2.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{diagrams_png/02a_sequence_enrollment.png}
+    \caption{Biểu đồ tuần tự quy trình ghép đôi thiết bị}
+    \label{fig:seq_enroll}
+\end{figure}
+
+Nếu cùng một máy tính có cùng dấu vân tay phần cứng ghép đôi lại vào đúng hồ sơ trẻ đó sau khi cài lại phần mềm, máy chủ tự động tái sử dụng \texttt{device\_id} cũ để giữ liền mạch lịch sử hoạt động và làm mới cặp token.
+
+\subsubsection{Nhịp tim 60 giây, Đồng bộ chính sách và Xác thực HMAC-SHA256}
+Định kỳ mỗi 60 giây, Agent gửi \texttt{POST /api/v1/heartbeat} mang theo \texttt{policy\_version}, \texttt{used\_sec\_today}, \texttt{agent\_ts}, \texttt{monotonic\_ms}, \texttt{status} và danh sách \texttt{acked\_cmd\_ids}. Máy chủ cập nhật bảng \texttt{daily\_usage}, tính độ lệch đồng hồ \texttt{clock\_skew\_sec}, trả về \texttt{server\_ts}, \texttt{latest\_policy\_version}, \texttt{paused\_until} và danh sách lệnh đang chờ như Hình 3.
+
+Khi thấy \texttt{latest\_policy\_version > current\_policy\_version}, Agent gọi \texttt{GET /api/v1/policy}. Máy chủ tuần tự hóa thân chính sách bằng JSON chuẩn hóa có sắp xếp khóa \texttt{sort\_keys=True} rồi ký \texttt{HMAC-SHA256} bằng khóa riêng của thiết bị. Phía Agent trong \texttt{sync\_worker.py} kiểm tra chặt ba điều kiện: chữ ký không được rỗng và phải khớp theo hàm so sánh thời gian hằng \texttt{hmac.compare\_digest}; số phiên bản mới không nhỏ hơn phiên bản hiện tại để chống phát lại hạ cấp; chỉ khi hợp lệ mới lưu vào bộ đệm mã hóa AES-256-GCM và áp dụng ngay cho \texttt{InfraEngine} cùng \texttt{ScreenTimeEngine}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{diagrams_png/02b_sequence_heartbeat_policy.png}
+    \caption{Biểu đồ tuần tự nhịp tim 60 giây và đồng bộ chính sách}
+    \label{fig:seq_heartbeat}
+\end{figure}
+
+\subsubsection{Kênh lệnh khẩn thời gian thực qua WebSocket và Cơ chế ACK hai lớp}
+Nhằm bảo đảm độ trễ dưới 5 giây cho các lệnh khẩn gồm khóa máy ngay, mở khóa tạm thời, cộng thêm 15 phút, xóa sạch dữ liệu và bật hoặc tắt chế độ tạm nghỉ 2 giờ, Agent duy trì kết nối bền vững \texttt{WSS /ws/agent} theo chuẩn WebSocket RFC 6455 [4] xác thực bằng Bearer Token như Hình 4. Khi phụ huynh thao tác trên Dashboard, \texttt{ws\_hub.py} đẩy khung JSON xuống thiết bị ngay lập tức; Agent thực thi rồi gửi gói \texttt{ack} kèm \texttt{cmd\_id} để máy chủ ghi \texttt{acked\_at} và tính độ trễ \texttt{latency\_ms}.
+
+Nếu kết nối WebSocket tạm thời gián đoạn, lệnh chưa được xác nhận sẽ tự động chuyển qua gói phản hồi Heartbeat tiếp theo. Để tránh tuyệt đối việc chạy lặp lệnh trên đường dự phòng HTTPS, hệ thống áp dụng chống lặp hai lớp: Agent lưu tập \texttt{\_processed\_cmd\_ids} trong bộ nhớ và gửi xác nhận ngay qua \texttt{POST /api/v1/commands/\{id\}/ack}, đồng thời đính kèm \texttt{acked\_cmd\_ids} ở chu kỳ Heartbeat kế tiếp.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{diagrams_png/02c_sequence_websocket_command.png}
+    \caption{Biểu đồ tuần tự lệnh khẩn qua WebSocket và xác nhận ACK}
+    \label{fig:seq_ws}
+\end{figure}
+
+\subsubsection{Chế độ ngoại tuyến, Hàng đợi Outbox và Xoay vòng Refresh Token chịu lỗi}
+Khi mất mạng hoặc máy chủ tạm ngừng, Agent tiếp tục thực thi bản chính sách đệm mới nhất trong SQLite cục bộ, đếm thời lượng bằng \texttt{time.monotonic()} và ghi toàn bộ sự kiện vào bảng \texttt{event\_outbox} kèm khóa \texttt{idempotency\_key} dạng UUID v4 sinh duy nhất một lần lúc tạo sự kiện. Luồng đồng bộ chuyển sang thuật toán Exponential Backoff kèm Full Jitter với thời gian chờ $t_{\text{wait}} \in [0, \min(300, 5 \cdot 2^k)]$ giây để tránh dồn tải khi mạng khôi phục. Khi có mạng trở lại, Agent đẩy lô tối đa 500 sự kiện qua \texttt{POST /api/v1/events}; máy chủ chèn bằng câu lệnh \texttt{ON CONFLICT(device\_id, idempotency\_key) DO NOTHING} giúp gửi lại nhiều lần vẫn không bao giờ cộng trùng thời lượng, như Hình 5.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{diagrams_png/02d_sequence_offline_sync.png}
+    \caption{Biểu đồ tuần tự chế độ ngoại tuyến và đồng bộ lô chống trùng}
+    \label{fig:seq_offline}
+\end{figure}
+
+Ngoài ra, để tránh mất trạng thái ghép đôi khi máy trẻ mất điện đột ngột đúng lúc xoay vòng token, điểm cuối \texttt{POST /api/v1/token/refresh} hỗ trợ cửa sổ ân hạn 10 phút qua hai trường \texttt{prev\_refresh\_hash} và \texttt{prev\_refresh\_until}. Token cũ vẫn được chấp nhận trong 10 phút nếu Agent tắt trước khi kịp ghi nguyên tử token mới xuống đĩa. Agent chỉ yêu cầu ghép đôi lại khi máy chủ trả mã lỗi tường minh \texttt{device\_revoked} hoặc \texttt{refresh\_unknown}, tuyệt đối không xóa thông tin xác thực khi gặp lỗi mạng hay lỗi 5xx.
+
+\subsubsection{Cấu trúc bản tin và Giao tiếp nội bộ Named Pipe IPC}
+Giữa dịch vụ \texttt{OGKAgent} chạy dưới \texttt{LocalSystem} và \texttt{OGK-Tray UI} trong phiên người dùng của trẻ, hệ thống dùng kênh Windows Named Pipe tại địa chỉ \texttt{\textbackslash\textbackslash.\textbackslash pipe\textbackslash OGK\_Agent\_IPC\_v1} thay vì mở cổng TCP nội bộ. Mỗi khung tin gồm 4 byte độ dài kiểu big-endian nối tiếp phần payload JSON mã hóa UTF-8 kèm trường \texttt{local\_token} ngẫu nhiên 32 byte sinh mới mỗi phiên khởi động dịch vụ và so sánh bằng hàm thời gian hằng. Hình 6 và Bảng 4 mô tả cấu trúc chi tiết sáu bản tin cốt lõi trong toàn hệ thống.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{diagrams_png/04a_cau_truc_ban_tin.png}
+    \caption{Sơ đồ cấu trúc các bản tin giao thức chính trong hệ thống OpenGuard Kids}
+    \label{fig:msg_struct}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Cấu trúc sáu loại bản tin giao thức chính trong hệ thống OpenGuard Kids}
+    \label{tab:msg_struct}
+    \footnotesize
+    \begin{tabular}{|p{0.28\textwidth}|p{0.64\textwidth}|}
+        \hline
+        \textbf{Tên bản tin và kênh truyền} & \textbf{Các trường dữ liệu chính} \\
+        \hline
+        \texttt{Heartbeat\_Request} \newline \texttt{POST /api/v1/heartbeat} & \texttt{policy\_version}, \texttt{used\_sec\_today}, \texttt{agent\_ts}, \texttt{monotonic\_ms}, \texttt{status}, \texttt{acked\_cmd\_ids[]} \\
+        \hline
+        \texttt{Heartbeat\_Response} \newline Phản hồi nhịp tim & \texttt{server\_ts}, \texttt{server\_ts\_ms}, \texttt{clock\_skew\_sec}, \texttt{clock\_suspect}, \texttt{latest\_policy\_version}, \texttt{paused\_until}, \texttt{commands[]} \\
+        \hline
+        \texttt{Policy\_Signed} \newline \texttt{GET /api/v1/policy} & \texttt{alg} bằng \texttt{HMAC-SHA256}, \texttt{signature}, đối tượng \texttt{policy} gồm \texttt{child\_id}, \texttt{policy\_version}, \texttt{schedule[7]}, \texttt{quota\_min[7]}, \texttt{categories}, \texttt{blocked\_domains}, \texttt{blocked\_apps}, \texttt{allowed\_apps}, \texttt{safesearch} \\
+        \hline
+        \texttt{Event\_Batch} \newline \texttt{POST /api/v1/events} & \texttt{batch\_id}, mảng \texttt{events} tối đa 500 phần tử; mỗi phần tử gồm \texttt{ts}, \texttt{device\_id}, \texttt{child\_id}, \texttt{type}, \texttt{subject}, \texttt{duration\_sec}, \texttt{policy\_id}, \texttt{idempotency\_key} \\
+        \hline
+        \texttt{WS\_Message} \newline \texttt{WSS /ws/agent} & \texttt{type} nhận các giá trị \texttt{command}, \texttt{policy\_changed}, \texttt{ack}, \texttt{ping}, \texttt{pong}; trường \texttt{cmd} gồm \texttt{lock}, \texttt{unlock}, \texttt{add\_time}, \texttt{wipe\_data}, \texttt{pause\_monitoring}, \texttt{resume\_monitoring}; kèm \texttt{cmd\_id} và \texttt{minutes} \\
+        \hline
+        \texttt{IPC\_NamedPipe\_Frame} \newline \texttt{\textbackslash\textbackslash.\textbackslash pipe\textbackslash OGK\_Agent\_IPC\_v1} & Độ dài \texttt{uint32} big-endian, \texttt{version}, \texttt{msg\_type}, khóa phiên \texttt{local\_token} dài 32 byte và nội dung \texttt{json\_payload} mã hóa UTF-8 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsubsection{Chính sách hết hạn ngoại tuyến: Bảo vệ lựa chọn Fail-Closed sau 7 ngày}
+Theo yêu cầu mục 4.3 của đặc tả đồ án, nhóm cấu hình \texttt{OFFLINE\_POLICY\_TTL\_DAYS = 7} theo hướng \textbf{Fail-Closed duy trì chính sách đệm nghiêm ngặt kèm cảnh báo đồng bộ}, dựa trên phân tích đánh đổi ba phương án:
+\begin{itemize}
+    \item \textbf{Loại trừ Fail-Open tự nới lỏng sau $N$ ngày:} Nếu bộ lọc và giới hạn thời gian tự tắt khi mất kết nối lâu ngày, trẻ có thể vô hiệu hóa toàn bộ hệ thống chỉ bằng cách ngắt mạng tới máy chủ và chờ đủ $N$ ngày.
+    \item \textbf{Loại trừ Fail-Closed cứng khóa trắng toàn bộ máy:} Nếu khóa toàn bộ máy sau 7 ngày mất mạng, trẻ sẽ không làm được bài tập ngoại tuyến như soạn văn bản, lập trình Scratch hay đọc tài liệu PDF khi gia đình đi xa hoặc mất mạng kéo dài, đi ngược triết lý đồng hành.
+    \item \textbf{Lựa chọn của nhóm:} Quá 7 ngày ngoại tuyến, Agent vẫn giữ nguyên hiệu lực bản chính sách đã ký HMAC-SHA256 gần nhất gồm hạn mức ngày, lịch $7 \times 48$, lọc DNS và kiểm soát ứng dụng, đồng thời hiển thị thông báo trên Tray UI nhắc kết nối lại để đồng bộ.
+\end{itemize}
+
+\subsection{Tổng hợp Hợp đồng API Máy chủ và Agent}
+Bảng 5 tổng hợp đầy đủ các điểm cuối REST API và WebSocket vận hành trong \texttt{app/routers/agent\_api.py} và \texttt{app/routers/ws.py}.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Hợp đồng giao tiếp REST API và WebSocket giữa OGK-Agent và OGK-Server}
+    \label{tab:api_contract}
+    \footnotesize
+    \begin{tabular}{|p{0.31\textwidth}|p{0.17\textwidth}|p{0.43\textwidth}|}
+        \hline
+        \textbf{Phương thức và đường dẫn} & \textbf{Xác thực} & \textbf{Chức năng và dữ liệu trao đổi chính} \\
+        \hline
+        \texttt{POST /api/v1/enroll} & Mã ghép 8 ký tự & Gửi mã ghép, dấu vân tay phần cứng và tên máy; nhận \texttt{device\_id}, \texttt{child\_id}, \texttt{access\_token} hạn 15 phút, \texttt{refresh\_token}, \texttt{hmac\_key} và \texttt{policy\_version}. \\
+        \hline
+        \texttt{POST /api/v1/token/refresh} & Refresh token & Xoay vòng cặp token, hỗ trợ cửa sổ ân hạn 10 phút cho token cũ và từ chối ngay nếu thiết bị nằm trong \texttt{revoked\_devices}. \\
+        \hline
+        \texttt{GET /api/v1/me} & Bearer Token & Kiểm tra trạng thái ghép đôi lúc khởi động Agent; trả về \texttt{device\_id}, \texttt{child\_name}, \texttt{latest\_policy\_version} và \texttt{server\_ts}. \\
+        \hline
+        \texttt{POST /api/v1/heartbeat} & Bearer Token & Nhịp tim 60 giây gửi trạng thái, \texttt{used\_sec\_today}, \texttt{agent\_ts}, \texttt{monotonic\_ms}, \texttt{acked\_cmd\_ids}; nhận \texttt{server\_ts}, \texttt{clock\_skew\_sec}, \texttt{paused\_until} và \texttt{commands}. \\
+        \hline
+        \texttt{GET /api/v1/policy} & Bearer Token & Tải bản chính sách mới nhất kèm chữ ký \texttt{HMAC-SHA256} theo khóa riêng thiết bị. \\
+        \hline
+        \texttt{POST /api/v1/events} & Bearer Token & Đồng bộ lô tối đa 500 sự kiện gồm 7 trường chuẩn F3 và \texttt{idempotency\_key}; trả về số lượng \texttt{accepted} và \texttt{duplicates}. \\
+        \hline
+        \texttt{POST /api/v1/commands/\{id\}/ack} & Bearer Token & Xác nhận hoàn tất lệnh nhận qua Heartbeat để chống thực thi lặp. \\
+        \hline
+        \texttt{POST /api/v1/extra-time-requests} & Bearer Token & Trẻ gửi yêu cầu xin thêm từ 1 đến 60 phút kèm lý do từ ứng dụng cục bộ. \\
+        \hline
+        \texttt{GET /api/v1/tasks} \newline \texttt{POST /api/v1/tasks/\{id\}/complete} & Bearer Token & Lấy danh sách nhiệm vụ thưởng giờ đang mở và báo hoàn thành chờ phụ huynh duyệt. \\
+        \hline
+        \texttt{POST /api/v1/uninstall-verify} & Bearer Token và mật khẩu PH & Xác thực mật khẩu phụ huynh chủ sở hữu trước khi gỡ cài đặt hợp pháp; kiểm tra IDOR, rate-limit, thu hồi thiết bị và ghi \texttt{device.uninstall}. \\
+        \hline
+        \texttt{WSS /ws/agent} & Bearer Token & Kênh song công đẩy lệnh khẩn dưới 5 giây và thông báo \texttt{policy\_changed}; Agent phản hồi gói \texttt{ack}. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+% ==============================================================================
+% PHẦN 3: THIẾT KẾ VÀ HIỆN THỰC CÁC CHỨC NĂNG CỐT LÕI
+% ==============================================================================
+\section{Thiết kế và Hiện thực các chức năng cốt lõi}
+
+\subsection{F1 -- Quản lý thời gian sử dụng}
+Phân hệ quản lý thời gian đặt tại \texttt{child-agent/src/timekeeping/trusted\_clock.py} và \texttt{win32\_idle\_session.py}, phối hợp trực tiếp với trang cấu hình của phụ huynh:
+\begin{itemize}
+    \item \textbf{Hạn mức ngày linh hoạt và lịch tuần $7 \times 48$:} Mỗi hồ sơ trẻ có mảng 7 phần tử \texttt{quota\_min} cho từng ngày từ Thứ Hai đến Chủ Nhật, mặc định 90 phút ngày thường và 120 phút cuối tuần cho lứa tuổi 6 đến 11, kết hợp ma trận 7 chuỗi 48 bit biểu diễn 48 khung 30 phút mỗi ngày. Trên Dashboard web, phụ huynh có thể chọn nhanh khung giờ bằng \textbf{đồng hồ tròn 24 giờ liền mạch} trực quan thay vì phải chỉnh tay từng ô nhỏ. Khi đồng hồ bước sang khung giờ bị khóa, vòng kiểm tra 1 giây của \texttt{main\_service.py} kích hoạt khóa phiên trong vòng dưới 5 giây.
+    \item \textbf{Đếm thời gian sử dụng thực chính xác:} Mỗi chu kỳ, Tray UI đọc thời gian không thao tác qua Win32 API \texttt{GetLastInputInfo}, xử lý tràn số nguyên 32-bit bằng phép \texttt{(now\_tick - last\_input) \& 0xFFFFFFFF}, đồng thời kiểm tra trạng thái khóa màn hình qua cấu trúc \texttt{WTSINFOEXW} căn chỉnh chuẩn 64-bit kết hợp \texttt{OpenInputDesktop}. Khi trẻ không tương tác quá 5 phút hoặc khóa màn hình, \texttt{ScreenTimeEngine} dừng tích lũy thời lượng. Mọi bước nhảy thời gian đều bị giới hạn tối đa \texttt{MAX\_TICK\_CLAMP\_SEC = 10,0} giây nhằm tránh cộng nhầm thời gian máy đang ngủ.
+    \item \textbf{Cảnh báo 10--5--1 phút, ân hạn 60 giây và bền vững qua khởi động lại:} Bộ đếm phát thông báo trước 10 phút, 5 phút và 1 phút trước khi hết hạn mức; những mốc lớn hơn tổng hạn mức ban đầu được tự động bỏ qua để không phát cảnh báo sai khi kiểm thử hạn mức ngắn. Khi thời gian chạm 0, hệ thống mở khoảng ân hạn 60 giây cho trẻ kịp lưu bài trước khi khóa phiên bằng \texttt{WTSDisconnectSession} hoặc \texttt{LockWorkStation}. Khi phụ huynh cộng thêm giờ, các mốc cảnh báo tự đặt lại cho chu kỳ mới. Trạng thái dùng trong ngày lưu xuống \texttt{cache:daily\_usage} trong SQLite mã hóa AES-GCM mỗi 10 giây nên khởi động lại máy không làm mất bộ đếm.
+    \item \textbf{Ngân sách nhóm ứng dụng và nhiệm vụ thưởng giờ:} \texttt{ScreenTimeEngine} duy trì đồng thời các bộ đếm riêng \texttt{group\_used\_sec} cho nhóm \texttt{game}, \texttt{video} và \texttt{social}, trong khi nhóm \texttt{education} không bị giới hạn. Khi hết ngân sách của một nhóm, chỉ các ứng dụng và tên miền thuộc nhóm đó bị chặn, máy vẫn phục vụ học tập bình thường. Ngoài ra, phụ huynh có thể giao nhiệm vụ thưởng giờ \texttt{RewardTask}; khi trẻ báo hoàn thành và phụ huynh xác nhận trên web, hệ thống tự đẩy lệnh \texttt{add\_time} cộng phút thưởng ngay lập tức.
+\end{itemize}
+
+\subsection{F2 -- Lọc và Kiểm soát ứng dụng, website theo độ tuổi}
+Phân hệ F2 đóng gói thành mô-đun \texttt{InfraEngine} trong \texttt{parent-app/ogk\_infra/} và nhúng trực tiếp vào dịch vụ \texttt{OGKAgent}:
+\begin{itemize}
+    \item \textbf{Kiểm soát ứng dụng chống đổi tên tệp thực thi:} Mô-đun \texttt{process\_guard.py} dùng \texttt{psutil} quét tiến trình định kỳ theo thứ tự ưu tiên gồm danh sách cho phép \texttt{allowed\_apps}, danh sách chặn theo tên tiến trình và mã băm \textbf{SHA-256}, cuối cùng là nhóm ứng dụng đã hết ngân sách riêng. Nhờ đối chiếu mã băm SHA-256 kết hợp bộ đệm theo khóa \texttt{(exe\_path, st\_mtime, st\_size)}, kể cả khi tệp \texttt{.exe} bị sao chép và đổi tên, hệ thống vẫn phát hiện chính xác 100\% với tải CPU rất thấp. Khi chặn, tiến trình bị đóng sạch và dịch vụ gửi thông báo IPC mở hộp thoại giải thích lý do ngay trên màn hình trẻ. Trên Dashboard phụ huynh, tính năng kéo-thả tệp \texttt{.exe} dùng Web Crypto API tính SHA-256 trực tiếp trên trình duyệt mà không cần tải tệp lên máy chủ.
+    \item \textbf{Local DNS Proxy chuẩn RFC 1035 và Reverse-Domain Trie:} Tệp \texttt{dns\_proxy.py} lắng nghe cổng UDP \texttt{127.0.0.1:53} và \texttt{[::1]:53} cùng cờ \texttt{SO\_EXCLUSIVEADDRUSE} chống chiếm cổng. Cấu trúc \texttt{ReverseDomainTrie} trong \texttt{domain\_trie.py} lưu tên miền theo thứ tự nhãn đảo ngược, chẳng hạn \texttt{play.roblox.com} lưu theo nhánh \texttt{com} $\rightarrow$ \texttt{roblox} $\rightarrow$ \texttt{play}, đạt độ phức tạp tra cứu $O(k)$ theo số nhãn và chặn wildcard toàn bộ tên miền con mà không gây ảnh hưởng nhầm sang miền khác.
+    \item \textbf{Phân loại 217 tên miền theo 6 nhóm và chính sách mặc định 6 đến 11 tuổi:} Bảng phân loại \texttt{docs/domain\_categories.csv} gồm \textbf{217 tên miền} công khai an toàn chia vào 6 nhóm gồm Giáo dục, Giải trí, Mạng xã hội, Trò chơi, Không phù hợp lứa tuổi dùng hoàn toàn tên miền thử nghiệm trung tính theo RFC 2606 [2], và Chưa phân loại. Chính sách mặc định cho nhóm tuổi 6 đến 11 tự động chặn \texttt{social} và \texttt{inappropriate}, cho phép \texttt{education}, đặt hạn mức 90 phút ngày thường, 120 phút cuối tuần và bật sẵn \texttt{safesearch}.
+    \item \textbf{Cưỡng chế SafeSearch bằng bản ghi DNS:} Với Google, Bing, DuckDuckGo và YouTube, DNS Proxy không giải mã HTTPS mà trả trực tiếp bản ghi chuẩn RFC 1035 gồm \texttt{CNAME} trỏ về miền SafeSearch chính thức như \texttt{forcesafesearch.google.com}, \texttt{strict.bing.com}, \texttt{safe.duckduckgo.com}, \texttt{restrictmoderate.youtube.com} kèm bản ghi \texttt{A} IPv4 tương ứng, đồng thời trả \texttt{NODATA} cho truy vấn \texttt{AAAA}, \texttt{HTTPS} mã 65 và \texttt{SVCB} mã 64 nhằm ngăn trình duyệt lách qua IPv6 hoặc HTTP/3.
+    \item \textbf{Đối phó DNS-over-HTTPS, DNS-over-TLS và khóa DNS:} Mô-đun \texttt{dns\_lock.py} triển khai ba lớp phòng thủ song song. Lớp thứ nhất trả \texttt{NXDOMAIN} cho các tên miền Canary như \texttt{use-application-dns.net}, \texttt{\_dns.resolver.arpa} và 21 điểm cuối DoH phổ biến. Lớp thứ hai ghi Group Policy Registry tắt DoH cho Chrome, Edge, Brave bằng khóa \texttt{DnsOverHttpsMode=off} và Firefox bằng \texttt{DNSOverHTTPS\textbackslash Enabled=0}. Lớp thứ ba tạo luật Windows Firewall chặn DoT cổng TCP 853 mang tên \texttt{OGK\_Block\_DoT\_853} và chặn TCP 443 tới các địa chỉ IP DoH công cộng mang tên \texttt{OGK\_Block\_DoH\_IPs}, kết hợp vòng lặp ép DNS card mạng về \texttt{127.0.0.1} và \texttt{::1} mỗi 5 giây. Toàn bộ cấu hình mạng và tường lửa được khôi phục nguyên trạng khi chạy \texttt{Stop-OGK.bat} hoặc gỡ cài đặt.
+\end{itemize}
+
+\subsection{F3 -- Ghi nhận, Báo cáo hoạt động và Tính minh bạch}
+Mọi sự kiện thu thập đều tuân thủ đúng lược đồ 7 trường bắt buộc gồm \texttt{ts}, \texttt{device\_id}, \texttt{child\_id}, \texttt{type}, \texttt{subject}, \texttt{duration\_sec} và \texttt{policy\_id}. Trước khi lưu truy vấn web, hàm \texttt{extract\_second\_level\_domain()} rút gọn về tên miền cấp hai, chẳng hạn \texttt{vi.m.wikipedia.org} thành \texttt{wikipedia.org} và xử lý đúng các hậu tố hai cấp như \texttt{.edu.vn}, \texttt{.gov.vn}, \texttt{.co.uk}.
+
+Trên \textbf{Dashboard phụ huynh} tại \texttt{app/templates/child.html}, giao diện đã được đồng bộ màu sắc và logo khiên OGK tông xanh cyan--azure--navy, trình bày gọn gàng không còn các dòng ghi chú thừa. Các thống kê bao gồm biểu đồ thời lượng 7 ngày và 4 tuần gần nhất, Top 10 ứng dụng, Top 10 tên miền, thống kê lượt chặn tách riêng tên miền và ứng dụng, lịch sử yêu cầu xin thêm giờ cùng danh sách nhiệm vụ thưởng giờ. Phụ huynh xuất báo cáo tuần chỉ với một cú nhấp ra tệp \textbf{CSV chuẩn UTF-8 BOM} mở trực tiếp bằng Excel hoặc \textbf{PDF 1.4} sinh thuần Python.
+
+Về phía trẻ em, mục \textbf{``Hôm nay em đã dùng gì''} hiển thị đồng bộ trên cửa sổ Popover của Tray UI lẫn trên web khi đăng nhập tài khoản \texttt{child\_view}. Giao diện Python cục bộ trên laptop của trẻ đã được tinh gọn để chỉ phục vụ phần dành cho trẻ, loại bỏ các liên kết dẫn sang web phụ huynh và hiển thị trực quan thời gian còn lại cùng nhắc nghỉ mắt theo \textbf{quy tắc 20-20-20} sau mỗi 20 phút dùng máy liên tục.
+
+Về vòng đời lưu trữ, tác vụ \texttt{app/retention.py} chạy định kỳ mỗi 24 giờ tự động xóa mọi bản ghi sự kiện, yêu cầu, lệnh và nhật ký kiểm toán quá \textbf{90 ngày}. Khi phụ huynh nhấn nút \textit{``Xóa toàn bộ dữ liệu của con tôi''}, máy chủ xóa đồng thời \texttt{Event}, \texttt{DailyUsage}, \texttt{ExtraTimeRequest} của trẻ và đẩy ngay lệnh \texttt{wipe\_data} xuống Agent để làm sạch \texttt{event\_outbox}, xóa \texttt{cache:*}, đặt lại bộ đếm trong RAM rồi chạy \texttt{PRAGMA secure\_delete=ON; VACUUM;} để ghi đè vùng đĩa vừa xóa.
+
+\subsection{F4 -- Dịch vụ Agent, Quản trị từ xa và Vận hành hợp pháp}
+\begin{itemize}
+    \item \textbf{Quản lý đa thiết bị và triển khai một chạm:} Hệ thống hỗ trợ đầy đủ mô hình 1 phụ huynh : $n$ trẻ : $m$ thiết bị. Kịch bản \texttt{Setup-OGK.bat} tự tạo môi trường ảo \texttt{.venv}, cài thư viện, tự động chuyển SQLAlchemy sang chế độ thuần Python nếu Windows Smart App Control chặn tệp \texttt{.pyd}, sinh chứng chỉ TLS kèm mã ghim SPKI-SHA256, nạp dữ liệu mẫu \texttt{seed\_demo.py} và đăng ký dịch vụ \texttt{OGKAgent} kèm \textbf{SCM Service Recovery} tự khởi động lại sau 5 giây. Kịch bản \texttt{Start-OGK.bat} khởi chạy máy chủ, kiểm tra cổng 8443 sẵn sàng rồi mở trực tiếp trang quản trị \texttt{https://127.0.0.1:8443} trên trình duyệt.
+    \item \textbf{Nhật ký kiểm toán minh bạch:} Mọi thay đổi chính sách, lệnh điều khiển, duyệt thêm giờ, bật tạm nghỉ 2 giờ, phát hiện lệch giờ hay gỡ cài đặt đều ghi đầy đủ \texttt{actor}, \texttt{ts}, \texttt{ip}, \texttt{old\_value} và \texttt{new\_value} vào \texttt{audit\_log}. Mô-đun \texttt{app/humanize.py} diễn giải nhật ký thành câu tiếng Việt rõ ràng kèm tùy chọn xem giá trị JSON gốc và mở toàn quyền đọc cho tài khoản \texttt{child\_view}.
+    \item \textbf{Gỡ cài đặt hợp pháp:} Khi chạy \texttt{Uninstall-OGK.bat} hoặc chọn mục gỡ cài đặt trên menu khay hệ thống, \texttt{uninstall\_helper.py} yêu cầu email và mật khẩu phụ huynh rồi gửi qua TLS Pinning tới \texttt{POST /api/v1/uninstall-verify}. Máy chủ kiểm tra đúng chủ sở hữu thiết bị, áp dụng rate-limit và khóa tạm khi nhập sai nhiều lần, ghi nhật ký \texttt{device.uninstall} cùng sự kiện \texttt{agent\_stop}, thu hồi token rồi mới cho phép gỡ dịch vụ và khôi phục hoàn toàn DNS, DoH cùng tường lửa.
+    \item \textbf{Chế độ tạm nghỉ của phụ huynh 2 giờ:} Khi phụ huynh mượn máy tính của con để làm việc, nút tạm nghỉ 2 giờ trên Dashboard sẽ đặt mốc \texttt{paused\_until}, ghi \texttt{audit\_log} và đẩy lệnh \texttt{pause\_monitoring} qua WebSocket. Agent tạm bỏ qua bộ lọc và dừng đếm thời gian trong khoảng này, hiện rõ trạng thái tạm nghỉ trên Tray UI và tự bật giám sát lại khi hết 2 giờ hoặc khi phụ huynh bấm tiếp tục giám sát.
+\end{itemize}
+
+% ==============================================================================
+% PHẦN 4: BẢO MẬT, QUYỀN RIÊNG TƯ VÀ CHỐNG LẠM DỤNG
+% ==============================================================================
+\section{Bảo mật, Quyền riêng tư và Chống lạm dụng}
+
+\subsection{Kiến trúc phòng thủ đa lớp}
+Hệ thống triển khai sáu lớp phòng thủ bảo mật chính theo mục F5 của đề bài:
+\begin{enumerate}
+    \item \textbf{Xác thực phụ huynh và TOTP 2FA:} Mật khẩu tối thiểu 10 ký tự, băm bằng \textbf{Argon2id} qua \texttt{argon2-cffi} và dự phòng \texttt{scrypt} với tham số $N=16384, r=8, p=1$, kết hợp dummy hash thời gian hằng chống dò email tồn tại. Tài khoản tự khóa 15 phút sau 5 lần đăng nhập sai liên tiếp và áp dụng giới hạn 10 lượt mỗi phút cho từng IP trên cả \texttt{/login} lẫn \texttt{/api/v1/uninstall-verify}. Hệ thống hỗ trợ bật xác thực hai yếu tố TOTP chuẩn RFC 6238 [3] tại \texttt{/account/2fa} với khóa bí mật mã hóa AES-256-GCM.
+    \item \textbf{Quản lý phiên làm việc an toàn:} Cookie phiên đặt đủ cờ \texttt{HttpOnly}, \texttt{Secure} và \texttt{SameSite=Lax} với thời hạn tối đa 12 giờ. Mọi phiên đều quản lý tập trung tại bảng \texttt{user\_sessions} và đặt \texttt{revoked=True} ngay khi gọi \texttt{/logout}, vô hiệu hóa hành vi phát lại cookie cũ. Mọi yêu cầu \texttt{POST} trên giao diện web đều bắt buộc kèm mã CSRF kiểm tra bằng \texttt{hmac.compare\_digest}.
+    \item \textbf{Bảo mật kênh truyền TLS 1.2+ và ghim chứng chỉ:} Máy chủ chạy HTTPS và WSS bằng chứng chỉ ECDSA P-256 sinh từ \texttt{scripts/gen\_cert.py}. Cả \texttt{pair\_helper.py}, \texttt{uninstall\_helper.py}, kênh HTTPS lẫn WebSocket trên Agent đều kiểm tra ghim chứng chỉ SPKI-SHA256 tại \texttt{tls\_pinning.py} và ngắt kết nối ngay với lỗi \texttt{PinMismatchError} nếu sai mã ghim.
+    \item \textbf{Định danh và thu hồi thiết bị:} Access token ký HMAC có hạn 15 phút; refresh token xoay vòng chỉ lưu mã băm SHA-256 trên máy chủ. Khi thu hồi hoặc gỡ máy, \texttt{device\_id} được thêm ngay vào bảng \texttt{revoked\_devices} và kết nối WebSocket hiện hữu bị đóng tức thì với mã \texttt{4001}.
+    \item \textbf{Mã hóa lưu trữ và đặc quyền hệ điều hành:} Phía máy chủ, các khóa bí mật sinh ngẫu nhiên một lần vào tệp quyền \texttt{0600} hoặc nạp từ biến môi trường \texttt{OGK\_SECRET\_KEY} và \texttt{OGK\_MASTER\_KEY}, tuyệt đối không ghi cứng trong mã nguồn; bí mật TOTP mã hóa AES-256-GCM. Phía máy trẻ, dữ liệu nhạy cảm trong SQLite được mã hóa AES-256-GCM với khóa DEK bảo vệ bởi Windows DPAPI [9], còn thư mục \texttt{C:\textbackslash ProgramData\textbackslash OGK} khóa ACL chỉ cho \texttt{SYSTEM} và \texttt{Administrators} ghi.
+    \item \textbf{Phân quyền RBAC chống IDOR ở tầng SQL:} Ba vai trò \texttt{parent}, \texttt{child\_view} và \texttt{admin} được tách quyền nghiêm ngặt. Mọi truy vấn đọc ghi hồ sơ trẻ, xuất báo cáo CSV/PDF, lệnh, nhiệm vụ hay thiết bị đều lọc trực tiếp theo \texttt{parent\_id} qua hàm \texttt{visible\_children(user)} và trả về mã \texttt{404} thống nhất khi truy cập ngoài quyền sở hữu; tài khoản \texttt{child\_view} nhận mã \texttt{403 Forbidden} với mọi thao tác thay đổi dữ liệu.
+\end{enumerate}
+
+\subsection{Chính sách quyền riêng tư}
+
+\subsubsection{Bảng minh bạch dữ liệu kỹ thuật}
+Bảng 6 giải trình đầy đủ các nhóm dữ liệu thu thập, mục đích sử dụng, nơi lưu, thời hạn lưu trữ và đối tượng có quyền xem theo tài liệu \texttt{docs/PRIVACY.md}.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.16}
+    \caption{Bảng minh bạch dữ liệu thu thập và lưu trữ}
+    \label{tab:privacy}
+    \footnotesize
+    \begin{tabular}{|p{0.21\textwidth}|p{0.23\textwidth}|p{0.14\textwidth}|p{0.11\textwidth}|p{0.18\textwidth}|}
+        \hline
+        \textbf{Trường / Bảng} & \textbf{Mục đích thu thập} & \textbf{Nơi lưu trữ} & \textbf{Thời hạn} & \textbf{Ai xem được} \\
+        \hline
+        \texttt{events.ts} & Xác định thời điểm sự kiện để dựng biểu đồ ngày và tuần & Server và Outbox cục bộ & Tự xóa sau 90 ngày & Phụ huynh sở hữu, trẻ \texttt{child\_view}, Admin lab \\
+        \hline
+        \texttt{events.device\_id}, \texttt{child\_id} & Gắn sự kiện đúng thiết bị từ Bearer Token và hồ sơ trẻ chống IDOR & Server và Outbox cục bộ & 90 ngày hoặc khi gỡ máy & Phụ huynh sở hữu, trẻ \texttt{child\_view}, Admin lab \\
+        \hline
+        \texttt{events.type} & Phân loại sự kiện gồm \texttt{app\_start/stop}, \texttt{domain\_query}, \texttt{blocked\_*}, \texttt{quota\_warning}, \texttt{locked}, \texttt{unlock\_request}, \texttt{override\_granted}, \texttt{clock\_tamper}, \texttt{tray\_hidden}, \texttt{agent\_stop} & Server và Outbox cục bộ & 90 ngày & Phụ huynh sở hữu, trẻ \texttt{child\_view}, Admin lab \\
+        \hline
+        \texttt{events.subject} & Lập Top 10 ứng dụng, Top 10 tên miền và giải thích lý do chặn; chỉ lưu tên app hoặc miền cấp 2, \textbf{không} lưu URL đầy đủ & Server và Tray UI & 90 ngày & Phụ huynh sở hữu, trẻ qua web và Tray UI, Admin lab \\
+        \hline
+        \texttt{events.duration\_sec}, \texttt{policy\_id} & Tính tổng thời lượng từng ứng dụng và đối chiếu phiên bản chính sách & Server và Outbox cục bộ & 90 ngày & Phụ huynh sở hữu, trẻ qua web và Tray UI, Admin lab \\
+        \hline
+        \texttt{events.idempotency\_key} & Khóa UUID chống cộng trùng khi đồng bộ lại lô ngoại tuyến & Server và Outbox cục bộ & 90 ngày & Hệ thống nội bộ \\
+        \hline
+        \texttt{users} & Xác thực đăng nhập và phân quyền 3 vai trò; mật khẩu băm Argon2id, TOTP mã hóa AES-256-GCM & Server & Đến khi xóa tài khoản & Chủ tài khoản; mật khẩu và TOTP không ai xem dạng rõ \\
+        \hline
+        \texttt{user\_sessions} & Quản lý phiên 12 giờ và hủy phiên tức thì khi đăng xuất & Server & Tối đa 12 giờ & Hệ thống nội bộ \\
+        \hline
+        \texttt{devices} & Ghép đôi thiết bị, theo dõi trạng thái trực tuyến và thu hồi tức thì & Server và DPAPI cục bộ & Đến khi gỡ thiết bị & Phụ huynh sở hữu, trẻ \texttt{child\_view}, Admin lab \\
+        \hline
+        \texttt{policies} & Đồng bộ lịch $7 \times 48$, hạn mức, 6 nhóm nội dung, ngân sách nhóm, danh sách chặn/cho phép và SafeSearch & Server và cache AES-GCM & Theo vòng đời hồ sơ & Phụ huynh sở hữu, trẻ \texttt{child\_view}, Admin lab \\
+        \hline
+        \texttt{extra\_time\_requests}, \texttt{reward\_tasks} & Trao đổi minh bạch yêu cầu xin thêm giờ và nhiệm vụ thưởng giờ & Server & 90 ngày hoặc khi xóa dữ liệu & Phụ huynh sở hữu, trẻ qua web và Tray UI \\
+        \hline
+        \texttt{audit\_log} & Ghi nhận ai, lúc nào, IP nào, giá trị cũ và mới nhằm chống chối bỏ & Server & Tự xóa sau 90 ngày & Phụ huynh sở hữu, \textbf{trẻ \texttt{child\_view}}, Admin lab \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\textbf{Danh mục dữ liệu tuyệt đối không bao giờ thu thập:} Nội dung trang web, đường dẫn URL đầy đủ và tham số truy vấn, lịch sử tìm kiếm chi tiết, nội dung tin nhắn, email, thao tác bàn phím, bộ nhớ tạm clipboard, ảnh chụp màn hình, webcam, micro, vị trí GPS, danh bạ, tệp cá nhân, mật khẩu và cookie trình duyệt.
+
+\subsubsection{Phiên bản Quyền riêng tư dành cho trẻ đọc}
+Tài liệu \texttt{docs/PRIVACY.md} bổ sung riêng một đoạn giải thích dễ hiểu để phụ huynh và trẻ cùng đọc trước khi sử dụng:
+\begin{quote}
+    \textit{``Chào em! OpenGuard Kids là người bạn đồng hành giúp em học tập tập trung, bảo vệ đôi mắt và tránh các trang web không an toàn. Biểu tượng OGK ở góc dưới màn hình luôn bật sáng để em biết ứng dụng đang hoạt động. OGK chỉ ghi nhớ 4 điều đơn giản: em đã dùng máy bao nhiêu phút hôm nay để nhắc trước 10, 5 và 1 phút cùng 60 giây lưu bài; tên các ứng dụng em đã mở; tên trang web chính như \texttt{khanacademy.org} chứ không ghi em đọc bài nào hay tìm kiếm chữ gì; và khi có trang bị chặn sẽ hiện khung giải thích rõ lý do. OGK tuyệt đối không chụp màn hình, không đọc tin nhắn, không ghi phím em gõ và không bật camera hay micro. Em có quyền bấm vào biểu tượng OGK để xem Hôm nay em đã dùng gì, xem nhật ký mỗi lần ba mẹ đổi giờ giấc, gửi lời nhắn Xin thêm giờ khi đang làm dở bài tập và được nhắc nghỉ mắt 20-20-20 mỗi 20 phút. Mọi dữ liệu cũ hơn 90 ngày sẽ tự động biến mất.''}
+\end{quote}
+
+\subsection{Mô hình mối đe dọa STRIDE và Hai kịch bản bắt buộc}
+Nhóm thực hiện phân tích \textbf{14 mối đe dọa theo mô hình STRIDE} trên năm tài sản trọng yếu gồm chính sách, bộ đếm thời gian, khóa và token, dữ liệu trẻ vị thành niên cùng tính minh bạch chống theo dõi lén. Kết quả tổng hợp tại Bảng 7.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.15}
+    \caption{Phân tích 14 mối đe dọa theo mô hình STRIDE}
+    \label{tab:stride}
+    \footnotesize
+    \begin{tabular}{|p{0.05\textwidth}|p{0.11\textwidth}|p{0.27\textwidth}|p{0.35\textwidth}|p{0.09\textwidth}|}
+        \hline
+        \textbf{Mã} & \textbf{Nhóm} & \textbf{Mối đe dọa và kịch bản tấn công} & \textbf{Biện pháp đối phó kỹ thuật đã triển khai} & \textbf{Trạng thái} \\
+        \hline
+        T1 & Spoofing & Trẻ giả mạo máy chủ bằng CA giả hoặc proxy MITM để phát chính sách nới lỏng & TLS từ 1.2 trở lên kèm ghim SPKI-SHA256 trên \texttt{pair\_helper.py}, HTTPS và WSS; sai mã ghim từ chối ngay với \texttt{PinMismatchError}. & Đã chặn \\
+        \hline
+        T2 & Spoofing & Giả mạo Agent hoặc chiếm đoạt mã ghép đôi & Mã 8 ký tự không gian $32^8 \approx 10^{12}$, hạn 10 phút, cập nhật \texttt{used=1} nguyên tử, giới hạn 10 lượt/phút/IP; access token 15 phút; refresh xoay vòng lưu SHA-256. & Đã chặn \\
+        \hline
+        T3 & Tampering & Sửa chính sách trên đường truyền, gửi chữ ký rỗng hoặc phát lại bản cũ & Ký HMAC-SHA256 bằng khóa riêng thiết bị; từ chối chữ ký sai hoặc rỗng và từ chối \texttt{version < current}; bộ đệm lưu trong \texttt{ProgramData} có ACL. & Đã chặn \\
+        \hline
+        T4 & Tampering & Chỉnh lùi đồng hồ Windows hoặc khởi động lại máy xóa bộ đếm & Đếm bằng \texttt{time.monotonic()} kèm neo giờ máy chủ; lệch trên 120 giây ghi audit, nhảy cục bộ trên 60 giây ghi \texttt{clock\_tamper}; lưu \texttt{cache:daily\_usage} qua reboot. & Đã chặn \\
+        \hline
+        T5 & Tampering & Nhân đôi sự kiện hoặc chạy lặp lệnh khi mạng chập chờn & Ràng buộc \texttt{UNIQUE(device\_id, idempotency\_key)} kèm \texttt{ON CONFLICT DO NOTHING}; khử trùng lặp \texttt{cmd\_id} và ACK trên cả WS lẫn HTTP. & Đã chặn \\
+        \hline
+        T6 & Repudiation & Phụ huynh hoặc trẻ phủ nhận thay đổi quy tắc, lệnh hay thao tác gỡ máy & Bảng \texttt{audit\_log} lưu đủ tác nhân, thời điểm, IP, giá trị cũ và mới; tài khoản \texttt{child\_view} có toàn quyền đọc nhật ký. & Đã chặn \\
+        \hline
+        T7 & Info Discl. & Lỗi IDOR cho phép phụ huynh khác xem hồ sơ, báo cáo CSV/PDF, lệnh hoặc nhiệm vụ & Lọc \texttt{parent\_id} trực tiếp ở SQL qua \texttt{visible\_children(user)}; trả mã \texttt{404} thống nhất; kiểm chứng bằng bộ test IDOR tự động. & Đã chặn \\
+        \hline
+        T8 & Info Discl. & Đọc trộm token, khóa HMAC hoặc bí mật TOTP trên đĩa cứng & Máy trẻ dùng AES-256-GCM bọc khóa bằng Windows DPAPI và ACL. Máy chủ mã hóa TOTP bằng AES-256-GCM với \texttt{MASTER\_KEY} quyền \texttt{0600}, lưu refresh dạng SHA-256. & Đã chặn \\
+        \hline
+        T9 & Info Discl. & Tấn công thử sai mật khẩu phụ huynh hoặc dò email tồn tại & Argon2id tối thiểu 10 ký tự, khóa 15 phút sau 5 lần sai, giới hạn 10 lượt/phút/IP cho cả đăng nhập và gỡ máy, dummy hash thời gian hằng, hỗ trợ TOTP 2FA. & Đã chặn \\
+        \hline
+        T10 & Info/Elev. & Chiếm phiên, phát lại cookie sau đăng xuất, XSS hoặc CSRF & Cookie \texttt{HttpOnly; Secure; SameSite=Lax} hạn 12 giờ, bảng \texttt{user\_sessions} hủy phiên khi đăng xuất; CSRF bắt buộc mọi POST; Jinja2 autoescape; HSTS. & Đã chặn \\
+        \hline
+        T11 & DoS & Giết tiến trình Agent, cắt mạng hoặc gửi ồ ạt gói sự kiện & Service \texttt{LocalSystem} kèm SCM Recovery tự bật lại sau 5 giây; Fail-Closed 7 ngày khi ngoại tuyến; giới hạn 500 sự kiện/lô; SQLite WAL. & Đã chặn \\
+        \hline
+        T12 & Elevation & Lạm dụng \texttt{child\_view} hoặc token thiết bị gọi chức năng quản trị hay gỡ máy & Tài khoản \texttt{child\_view} nhận \texttt{403} ở mọi POST; thiết bị thu hồi bị chặn ở \texttt{revoked\_devices} và đóng WS mã \texttt{4001}; gỡ máy đòi mật khẩu phụ huynh. & Đã chặn \\
+        \hline
+        T13 & Elevation & Trẻ có quyền Administrator, vào Safe Mode hoặc khởi động từ USB & Yêu cầu tách tài khoản trẻ là Standard User, khuyến nghị đặt mật khẩu UEFI và bật BitLocker; máy chủ cảnh báo qua gián đoạn \texttt{last\_seen} và \texttt{agent\_stop}. & Tồn dư \\
+        \hline
+        T14 & Tampering & Đổi tên tệp \texttt{.exe}, đổi DNS card mạng hoặc bật DoH/DoT vượt lọc & \texttt{ProcessGuard} kiểm tra SHA-256; \texttt{dns\_lock.py} ép DNS mỗi 5 giây, chặn Canary và 21 endpoint DoH, Group Policy tắt DoH 4 trình duyệt, Firewall chặn TCP 853 và IP DoH 443. & Đã chặn \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsubsection{Phân tích hai kịch bản bắt buộc}
+\begin{enumerate}
+    \item \textbf{Kịch bản 1 -- Chính đứa trẻ là kẻ tấn công:} Trẻ ngồi trực tiếp trước máy tính nên có thể thử các cách vượt rào phổ biến. Đổi tên tệp \texttt{.exe} bị chặn bởi đối chiếu mã băm SHA-256; đổi DNS thủ công hoặc bật DoH/DoT bị chặn bởi ba lớp khóa DNS, Group Policy và Firewall; chỉnh lùi đồng hồ 3 giờ hoặc khởi động lại máy bị vô hiệu hóa nhờ \texttt{time.monotonic()}, neo giờ máy chủ và \texttt{cache:daily\_usage}; chỉnh sửa tệp cấu hình cục bộ bị ngăn bởi Windows ACL, DPAPI, AES-256-GCM và HMAC-SHA256; đóng tiến trình từ Task Manager bị hệ điều hành từ chối với tài khoản chuẩn, còn nếu dịch vụ dừng bất thường thì SCM tự khởi động lại sau 5 giây. Những giới hạn ở tầng vật lý như quyền Administrator, Safe Mode hoặc boot từ USB được ghi nhận rõ trong phần M3.
+    \item \textbf{Kịch bản 2 -- Sản phẩm bị lạm dụng để theo dõi người lớn:} Hệ thống cài sẵn bốn chốt chặn kỹ thuật không thể tắt. Trước hết, \texttt{AntiStalkerwareWatchdog} trong \texttt{ipc\_pipe.py} yêu cầu Tray UI phát tín hiệu xác nhận \texttt{icon\_visible=True} mỗi 2,5 giây; nếu quá 30 giây không nhận được tín hiệu, dịch vụ tự động tạm dừng toàn bộ bộ lọc DNS, kiểm soát ứng dụng và đếm giờ, đồng thời ghi sự kiện \texttt{tray\_hidden}. Kế tiếp, mã nguồn hoàn toàn không chứa chức năng chụp màn hình, ghi phím, camera hay micro. Thứ ba, người dùng máy luôn thấy biểu tượng trên khay hệ thống, toàn bộ thống kê và nhật ký \texttt{audit\_log} ghi rõ ai thay đổi từ địa chỉ IP nào. Cuối cùng, \texttt{README.md} và \texttt{PRIVACY.md} tuyên bố rõ phạm vi sử dụng hợp pháp dành riêng cho trẻ vị thành niên dưới sự đồng ý công khai của cha mẹ.
+\end{enumerate}
+
+\subsection{Checklist đối chiếu tiêu chuẩn OWASP ASVS 4.0}
+Bảng 8 đối chiếu 15 yêu cầu bảo mật trọng yếu của chuẩn OWASP ASVS 4.0 [7] với phần hiện thực và nhóm kiểm thử tương ứng.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.16}
+    \caption{Đối chiếu 15 yêu cầu bảo mật theo chuẩn OWASP ASVS 4.0}
+    \label{tab:asvs}
+    \footnotesize
+    \begin{tabular}{|p{0.12\textwidth}|p{0.23\textwidth}|p{0.32\textwidth}|p{0.22\textwidth}|}
+        \hline
+        \textbf{Mã ASVS} & \textbf{Yêu cầu chuẩn OWASP} & \textbf{Hiện thực trong OpenGuard Kids} & \textbf{Kiểm thử xác nhận} \\
+        \hline
+        V2.1.1 & Độ dài mật khẩu tối thiểu 10 ký tự & Bắt buộc từ 10 ký tự ở cả giao diện lẫn máy chủ trong \texttt{web.py} và \texttt{create\_user.py} & \texttt{test\_security.py} \\
+        \hline
+        V2.2.1 & Chống thử sai mật khẩu và nhồi thông tin đăng nhập & Giới hạn 10 lượt/phút/IP, khóa 15 phút sau 5 lần sai và dummy hash chống đo thời gian & \texttt{test\_security.py} \\
+        \hline
+        V2.4.1 & Băm mật khẩu kháng GPU có salt ngẫu nhiên & Argon2id qua \texttt{argon2-cffi}, dự phòng \texttt{scrypt} với $N=16384, r=8, p=1$ & \texttt{test\_security.py} \\
+        \hline
+        V2.8.1 & Xác thực hai yếu tố TOTP & TOTP chuẩn RFC 6238 tại \texttt{/account/2fa}, bí mật mã hóa AES-256-GCM & \texttt{test\_security.py} \\
+        \hline
+        V3.2.1 & Mã phiên entropy cao, xoay vòng sau đăng nhập & Sinh bằng \texttt{secrets.token\_urlsafe(32)} và xóa phiên cũ qua \texttt{session.clear()} & \texttt{test\_security.py} \\
+        \hline
+        V3.3.1 & Hủy phiên phía máy chủ khi đăng xuất và giới hạn thời gian & Bảng \texttt{user\_sessions} đặt \texttt{revoked=True} khi \texttt{/logout}; thời hạn tối đa 12 giờ & \texttt{test\_security.py} \\
+        \hline
+        V3.4.1--V3.4.3 & Cookie \texttt{HttpOnly}, \texttt{Secure}, \texttt{SameSite=Lax} & \texttt{SessionMiddleware} đặt \texttt{https\_only=COOKIE\_SECURE} và \texttt{same\_site="lax"} & \texttt{test\_security.py} \\
+        \hline
+        V4.1.3, V4.2.1 & Đặc quyền tối thiểu và chống IDOR ở tầng truy vấn & Ba vai trò \texttt{parent}, \texttt{child\_view}, \texttt{admin}; lọc SQL qua \texttt{visible\_children(user)} & \texttt{test\_api.py}, \texttt{test\_security.py} \\
+        \hline
+        V4.2.2 & Chống CSRF cho mọi thao tác ghi & Hàm \texttt{csrf\_protect} kiểm tra token bằng \texttt{hmac.compare\_digest} trên mọi POST & \texttt{test\_security.py} \\
+        \hline
+        V5.1.3 & Kiểm tra đầu vào chặt bằng schema & Schema Pydantic \texttt{EnrollIn}, \texttt{HeartbeatIn}, \texttt{EventBatch}, \texttt{UninstallVerifyIn} và \texttt{validate\_policy\_body} & \texttt{test\_api.py}, \texttt{test\_services.py} \\
+        \hline
+        V6.2.1, V6.4.1 & Mã hóa AEAD AES-GCM và không ghi cứng khóa & AES-256-GCM trên Server bằng \texttt{MASTER\_KEY} quyền \texttt{0600} và trên Agent bằng DPAPI & \texttt{test\_security.py}, \texttt{test\_member3\_core.py} \\
+        \hline
+        V7.1.1, V7.2.1 & Ghi nhật ký bảo mật không lộ thông tin nhạy cảm & Bảng \texttt{audit\_log} ghi đăng nhập, khóa tài khoản, đổi chính sách, lệnh, gỡ máy và lệch giờ & \texttt{test\_api.py}, \texttt{test\_e2e\_integration.py} \\
+        \hline
+        V8.3.4 & Bảo vệ tệp cục bộ bằng ACL hệ điều hành & Hàm \texttt{enforce\_windows\_acl()} khóa \texttt{C:\textbackslash ProgramData\textbackslash OGK} chỉ cho SYSTEM và Admin & \texttt{install\_service.ps1}, \texttt{local\_store.py} \\
+        \hline
+        V9.1.1, V9.2.1 & TLS từ 1.2 trở lên và xác thực chứng chỉ chống MITM & Uvicorn TLS 1.2+ kèm ghim SPKI-SHA256 trên cả HTTPS và WebSocket & \texttt{test\_member3\_core.py} \\
+        \hline
+        V13.2.1 & Xác thực và thu hồi token API thiết bị & Access token 15 phút, Refresh xoay vòng và bảng \texttt{revoked\_devices} từ chối tức thì & \texttt{test\_agent\_session.py} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+% ==============================================================================
+% PHẦN 5: BÁO CÁO KỸ THUẬT HỆ THỐNG VÀ MẠNG
+% ==============================================================================
+\section{Báo cáo Kỹ thuật Hệ thống và Mạng}
+
+Phần này trình bày chi tiết sáu hạng mục kỹ thuật cốt lõi về mạng máy tính và hệ điều hành từ M1 đến M6 theo mục 6 của đặc tả đồ án, đóng vai trò phụ lục trọng tâm chấm điểm.
+
+\subsection{M1 -- Sơ đồ luồng gói tin khi trẻ mở trang web bị chặn}
+
+\subsubsection{Đường đi đầy đủ của gói tin từ Trình duyệt đến Phản hồi DNS}
+Khi trẻ nhập địa chỉ một trang web bị chặn như \texttt{play.roblox.com} trên trình duyệt, gói tin đi qua năm bước tuần tự như minh họa tại Hình 7:
+\begin{enumerate}
+    \item \textbf{Trình duyệt gọi hàm phân giải tên miền hệ thống:} Do tính năng DoH của trình duyệt đã bị tắt qua Group Policy Registry và DNS Canary, trình duyệt gọi hàm \texttt{getaddrinfo("play.roblox.com")} xuống tầng hệ điều hành.
+    \item \textbf{Windows DNS Stub Resolver:} Dịch vụ \texttt{dnscache} kiểm tra bộ nhớ đệm cục bộ; nếu chưa có hoặc đã hết hạn TTL 10 giây, nó gửi gói truy vấn UDP chuẩn RFC 1035 tới địa chỉ máy chủ DNS mà \texttt{OGK-DNSLock} đã khóa cứng là \texttt{127.0.0.1:53} hoặc \texttt{[::1]:53} cho IPv6.
+    \item \textbf{Tiếp nhận tại \texttt{LocalDNSProxy}:} Mô-đun trong \texttt{parent-app/ogk\_infra/dns\_proxy.py} giải mã 12 byte tiêu đề và phần câu hỏi gồm QNAME, QTYPE, QCLASS. Hệ thống kiểm tra trạng thái \texttt{AntiStalkerwareWatchdog} và chế độ tạm nghỉ 2 giờ trước tiên; nếu đang tạm dừng thì chuyển thẳng truy vấn ra máy chủ DNS ngược dòng \texttt{8.8.8.8} hoặc \texttt{1.1.1.1}.
+    \item \textbf{Chuỗi kiểm tra lọc $O(k)$ theo thứ tự ưu tiên:}
+    \begin{itemize}
+        \item \textit{Lớp 1 -- Chặn DoH:} Nếu \texttt{QNAME} là tên miền Canary gồm \texttt{use-application-dns.net}, \texttt{\_dns.resolver.arpa} hoặc thuộc 21 điểm cuối DoH thì trả ngay \texttt{NXDOMAIN} với \texttt{RCODE=3} và \texttt{Flags=0x8183}.
+        \item \textit{Lớp 2 -- Tra cứu \texttt{ReverseDomainTrie}:} Tách nhãn tên miền ngược từ \texttt{com} $\rightarrow$ \texttt{roblox} $\rightarrow$ \texttt{play} để tra cứu trong $O(k)$ trên bảng 217 tên miền, danh sách chặn tùy chỉnh, lịch tuần $7 \times 48$ và ngân sách nhóm ứng dụng. Nếu vi phạm, máy chủ trả \texttt{0.0.0.0} với \texttt{TTL=10s} cho truy vấn \texttt{A} và trả \texttt{NXDOMAIN} cho truy vấn \texttt{AAAA} và \texttt{HTTPS}.
+        \item \textit{Lớp 3 -- Cưỡng chế SafeSearch:} Nếu khớp công cụ tìm kiếm Google, Bing, DuckDuckGo hay YouTube khi \texttt{safesearch} đang bật, trả bản ghi \texttt{CNAME} kèm \texttt{A} cho truy vấn \texttt{A}, trả \texttt{CNAME} cho truy vấn \texttt{CNAME} và trả \texttt{NODATA} cho truy vấn \texttt{AAAA}, \texttt{HTTPS} và \texttt{SVCB}.
+        \item \textit{Lớp 4 -- Cho phép:} Chuyển tiếp gói UDP ra máy chủ \texttt{8.8.8.8:53} hoặc dự phòng \texttt{1.1.1.1:53} và ghi sự kiện \texttt{domain\_query} sau khi rút gọn về tên miền cấp hai.
+    \end{itemize}
+    \item \textbf{Phản hồi đồng thời tới Trình duyệt, Tray UI và Outbox:} Khi tên miền bị chặn, ngay trước lúc gửi gói UDP phản hồi về \texttt{dnscache}, hàm callback ghi sự kiện \texttt{blocked\_domain} vào SQLite Outbox kèm \texttt{idempotency\_key} và phát thông báo qua Named Pipe IPC để Tray UI mở khung giải thích lý do kèm nút \textit{``Xin thêm giờ''}. Trình duyệt nhận về \texttt{0.0.0.0} nên dừng ngay việc thiết lập kết nối TCP, TLS hoặc QUIC.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{diagrams_png/03_dns_proxy_packet_flow.png}
+    \caption{Sơ đồ luồng xử lý gói tin DNS từ trình duyệt qua LocalDNSProxy}
+    \label{fig:dns_flow}
+\end{figure}
+
+\subsubsection{Giải phẫu cấu trúc gói tin RFC 1035 và Kiểm chứng Wireshark}
+Bảng 9 trình bày bố cục từng trường byte trong gói phản hồi chặn chuẩn RFC 1035 [1] do \texttt{dns\_proxy.py} tự đóng gói và đã kiểm chứng trực tiếp bằng Wireshark cho truy vấn \texttt{facebook.com} kiểu bản ghi \texttt{A}.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.22}
+    \caption{Cấu trúc từng trường byte của gói phản hồi DNS chặn chuẩn RFC 1035}
+    \label{tab:rfc1035}
+    \footnotesize
+    \begin{tabular}{|p{0.18\textwidth}|p{0.17\textwidth}|p{0.17\textwidth}|p{0.18\textwidth}|p{0.17\textwidth}|}
+        \hline
+        \textbf{Phần gói tin} & \textbf{Trường 1} & \textbf{Trường 2} & \textbf{Trường 3} & \textbf{Trường 4} \\
+        \hline
+        \textbf{Header 12 byte} & \texttt{TXID} 2B: \texttt{0x0002} & \texttt{Flags} 2B: \texttt{0x8180} & \texttt{QDCOUNT} 2B: \texttt{1} & \texttt{ANCOUNT} 2B: \texttt{1} \\
+        \hline
+        \textbf{Header và Question} & \texttt{NSCOUNT} 2B: \texttt{0} & \texttt{ARCOUNT} 2B: \texttt{0} & \texttt{QNAME}: \texttt{\textbackslash x08facebook} & \texttt{\textbackslash x03com\textbackslash x00} \\
+        \hline
+        \textbf{Question và Answer} & \texttt{QTYPE} 2B: \texttt{1} kiểu A & \texttt{QCLASS} 2B: \texttt{1} kiểu IN & \texttt{Name Ptr}: \texttt{0xC00C} & \texttt{TYPE: 1}, \texttt{CLASS: 1} \\
+        \hline
+        \textbf{Dữ liệu Answer} & \texttt{TTL} 4B: \texttt{0x0a}, 10 giây & \texttt{RDLENGTH} 2B: \texttt{4} & \textbf{\texttt{RDATA} 4B} & \textbf{\texttt{0.0.0.0}} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Ba điểm kỹ thuật đáng lưu ý trong gói phản hồi RFC 1035 gồm: sao chép nguyên vẹn 2 byte \texttt{TXID} và dùng con trỏ nén tên \texttt{0xC00C} trỏ về byte thứ 12; đặt \texttt{TTL = 10} giây thật ngắn để ngay khi phụ huynh gỡ chặn hoặc cộng thêm giờ, máy trẻ vào lại được trang web gần như ngay lập tức mà không bị kẹt bộ nhớ đệm cũ; và trả \texttt{RCODE = 3} tức \texttt{NXDOMAIN} cho truy vấn \texttt{AAAA} nhằm chặn kịch bản trình duyệt chuyển sang IPv6 để vượt lọc IPv4.
+
+Các câu lệnh \texttt{nslookup} và bộ lọc Wireshark trên giao diện \texttt{Npcap Loopback Adapter} dùng để kiểm chứng trực tiếp:
+\begin{verbatim}
+# Bo loc hien thi tren Wireshark cho Npcap Loopback Adapter:
+dns
+
+# Kiem chung nhanh bang lenh nslookup tren Windows:
+nslookup facebook.com. 127.0.0.1              # Ky vong: 0.0.0.0
+nslookup use-application-dns.net. 127.0.0.1   # Ky vong: NXDOMAIN
+nslookup www.google.com. 127.0.0.1            # Ky vong: forcesafesearch.google.com
+nslookup -type=CNAME www.google.com. 127.0.0.1
+\end{verbatim}
+
+Hình 8 trình bày ảnh bắt gói tin thực tế trên Wireshark, cho thấy truy vấn \texttt{A facebook.com} nhận phản hồi \texttt{0.0.0.0} với \texttt{Flags 0x8180}, \texttt{TTL 10} giây và độ trễ \texttt{1,109 ms}, truy vấn \texttt{AAAA facebook.com} trả \texttt{No such name}, đồng thời truy vấn \texttt{www.bing.com} được cưỡng chế SafeSearch sang \texttt{CNAME strict.bing.com} kèm địa chỉ IPv4 \texttt{204.79.197.220}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/wireshark_dns.png}
+    \caption{Kết quả bắt gói tin truy vấn và phản hồi DNS trên Wireshark}
+    \label{fig:wireshark_m1}
+\end{figure}
+
+\subsection{M2 -- So sánh bốn phương án chặn website theo năm tiêu chí}
+Bảng 10 đánh giá bốn kiến trúc lọc nội dung web phổ biến trên Windows theo đúng năm tiêu chí kỹ thuật của đề bài.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.2}
+    \caption{So sánh bốn phương án chặn website trên Windows theo năm tiêu chí}
+    \label{tab:m2_compare}
+    \footnotesize
+    \begin{tabular}{|p{0.13\textwidth}|p{0.18\textwidth}|p{0.21\textwidth}|p{0.18\textwidth}|p{0.17\textwidth}|}
+        \hline
+        \textbf{Tiêu chí} &
+        \textbf{1. Tệp \texttt{hosts}} &
+        \textbf{2. DNS Proxy cục bộ -- Phương án chọn} &
+        \textbf{3. Proxy HTTP/HTTPS giải mã TLS} &
+        \textbf{4. Bộ lọc WFP tầng nhân} \\
+        \hline
+        \textbf{1. Độ chính xác} &
+        Thấp; chỉ khớp từng hostname tĩnh, không hỗ trợ wildcard tên miền con. &
+        \textbf{Cao}; cây \texttt{ReverseDomainTrie} $O(k)$ khớp cả miền gốc lẫn mọi miền con, hỗ trợ SafeSearch và 6 nhóm nội dung. &
+        Rất cao; lọc chi tiết đến từng đường dẫn URL và nội dung HTML. &
+        Cao ở tầng IP, cổng và tiến trình; lọc tên miền cần đọc SNI và DNS ở tầng nhân. \\
+        \hline
+        \textbf{2. Khả năng chặn HTTPS} &
+        Có, chặn trước bước bắt tay TLS ở khâu phân giải tên miền. &
+        \textbf{Có hoàn toàn}, chặn trước khi tạo kết nối TCP, TLS hoặc QUIC mà không giải mã HTTPS. &
+        Có nhưng buộc cài Root CA giả để giải mã TLS, xâm phạm riêng tư và dễ hỏng HSTS. &
+        Có, chặn theo IP, cổng hoặc đọc TLS ClientHello SNI mà không cần giải mã nội dung. \\
+        \hline
+        \textbf{3. Chi phí hiện thực} &
+        Rất thấp, chỉ sửa tệp văn bản trong \texttt{System32\textbackslash drivers\textbackslash etc}. &
+        \textbf{Thấp đến trung bình}; thuần Python socket UDP RFC 1035 khoảng 400 dòng, dễ kiểm thử tự động. &
+        Cao; phải quản lý chứng chỉ động, tương thích HTTP/2, QUIC và dễ gây lỗi ứng dụng học trực tuyến. &
+        Rất cao; viết driver C/C++ WDK, đòi hỏi chứng chỉ EV Code Signing của Microsoft và có rủi ro lỗi màn hình xanh. \\
+        \hline
+        \textbf{4. Khả năng bị vượt} &
+        Rất dễ vượt bằng DoH, đổi tên miền con như \texttt{m.facebook.com} hoặc dùng proxy. &
+        Trung bình; được gia cố mạnh bằng khóa DNS 5 giây, tắt DoH qua Policy, chặn Canary và tường lửa chặn DoT 853 cùng IP DoH 443. &
+        Trung bình; ứng dụng bỏ qua proxy hệ thống hoặc chạy QUIC UDP/443 vẫn đi qua được. &
+        Rất khó vượt ở tầng mạng; chỉ vượt được khi có quyền quản trị viên hoặc vào Safe Mode. \\
+        \hline
+        \textbf{5. Ảnh hưởng hiệu năng} &
+        Thấp, nhưng tệp lớn trên 10.000 dòng làm chậm dịch vụ \texttt{Dnscache}. &
+        \textbf{Rất thấp}; chỉ xử lý gói DNS khoảng 100 byte với độ trễ khoảng 1,1 ms, không chạm luồng dữ liệu video. &
+        Cao; toàn bộ băng thông video và tải tệp phải qua khâu giải mã rồi mã hóa lại. &
+        Rất thấp về độ trễ, nhưng lỗi ở tầng nhân ảnh hưởng ổn định toàn hệ điều hành. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Nhóm chọn \textbf{DNS Proxy cục bộ tại \texttt{127.0.0.1:53}} vì ba lý do then chốt. Thứ nhất, cách làm này giữ trọn cam kết quyền riêng tư của mục F3 và F5 khi không cài Root CA giải mã lưu lượng HTTPS cá nhân. Thứ hai, độ trễ chỉ tăng khoảng 1,1 ms lúc phân giải tên miền ban đầu và hoàn toàn không xen vào luồng học trực tuyến hay video. Thứ ba, giải pháp đáp ứng đầy đủ các tính năng chặn wildcard, cưỡng chế SafeSearch và đối phó DoH/DoT mà vẫn an toàn, ổn định trên Windows 10 và 11.
+
+\subsection{M3 -- Phân tích chín kỹ thuật vượt rào}
+Bảng 11 tổng hợp 9 kỹ thuật vượt rào thực tế nhóm đã thử nghiệm cùng biện pháp đối phó đã cài đặt và các giới hạn vật lý được ghi nhận rõ ràng.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.17}
+    \caption{Phân tích 9 kỹ thuật vượt rào, kết quả thử nghiệm và biện pháp đối phó}
+    \label{tab:m3_bypass}
+    \footnotesize
+    \begin{tabular}{|p{0.04\textwidth}|p{0.16\textwidth}|p{0.20\textwidth}|p{0.23\textwidth}|p{0.24\textwidth}|}
+        \hline
+        \textbf{\#} & \textbf{Kỹ thuật vượt rào} & \textbf{Cách trẻ thực hiện} & \textbf{Kết quả thử nghiệm thực tế} & \textbf{Đối phó đã triển khai hoặc giới hạn chấp nhận} \\
+        \hline
+        1 & \textbf{Đổi DNS thủ công} & Vào cài đặt card mạng đổi IPv4/IPv6 DNS sang \texttt{8.8.8.8} hoặc \texttt{1.1.1.1}. & Với tài khoản chuẩn, Windows chặn chỉnh sửa. Khi thử đổi bằng quyền cao, \texttt{OGK-DNSLock} ép lại về \texttt{127.0.0.1} và \texttt{::1} sau tối đa 5 giây. & Đối phó chủ động bằng vòng lặp \texttt{lock\_dns\_to\_localhost()} trong \texttt{dns\_lock.py} kết hợp tách tài khoản chuẩn cho trẻ. \\
+        \hline
+        2 & \textbf{DNS-over-HTTPS} [6] & Bật tính năng Secure DNS trong Chrome, Edge, Brave hoặc Firefox qua cổng 443. & Trước khi chặn, trình duyệt lách qua \texttt{dns.google}. Sau khi bật ba lớp đối phó, trình duyệt tắt Secure DNS và 100\% truy vấn quay về \texttt{127.0.0.1:53}. & Đối phó ba lớp: trả \texttt{NXDOMAIN} cho Canary và 21 endpoint DoH, tắt DoH qua Group Policy Registry và chặn IP DoH bằng tường lửa. \\
+        \hline
+        3 & \textbf{DNS-over-TLS} [5] & Cấu hình DNS mã hóa chuẩn RFC 7858 qua cổng TCP 853. & Kết nối ra cổng 853 bị Windows Firewall thả gói ngay lập tức, buộc quay về DNS hệ thống \texttt{127.0.0.1:53}. & Đối phó chủ động bằng luật tường lửa \texttt{OGK\_Block\_DoT\_853} trong \texttt{dns\_lock.py}. \\
+        \hline
+        4 & \textbf{VPN và Proxy công cộng} & Cài ứng dụng VPN như WARP, ProtonVPN hoặc tiện ích mở rộng VPN trên trình duyệt. & Ứng dụng VPN nằm trong danh sách chặn bị \texttt{ProcessGuard} đóng ngay theo tên và SHA-256; tuy nhiên tiện ích trình duyệt nối cổng 443 tới máy chủ lạ có thể vượt lọc DNS. & Chặn tên miền VPN phổ biến và tệp cài theo SHA-256; chặn tiện ích trình duyệt sâu nằm ngoài phạm vi DNS Proxy. \\
+        \hline
+        5 & \textbf{Truy cập thẳng bằng địa chỉ IP} & Gõ trực tiếp địa chỉ IP như \texttt{https://157.240.x.x} bỏ qua phân giải DNS. & Dịch vụ lớn như Facebook, TikTok hay Cloudflare báo lỗi TLS SNI khi vào bằng IP trần, nhưng máy chủ IP tĩnh đơn lẻ vẫn nối được. & Chấp nhận giới hạn ở tầng DNS vì chặn IP diện rộng gây chặn nhầm dịch vụ dùng chung CDN; chỉ chặn IP chọn lọc cho máy chủ DoH. \\
+        \hline
+        6 & \textbf{Đổi tên tệp \texttt{.exe}} & Sao chép tệp game hoặc \texttt{notepad.exe} sang tên khác như \texttt{bai\_tap\_toan.exe}. & \texttt{ProcessGuard} đối chiếu mã băm SHA-256 có bộ đệm, nhận diện chính xác 100\%, đóng tiến trình và hiện hộp thoại giải thích. & Đối phó triệt để tại \texttt{process\_guard.py} kèm công cụ kéo-thả tính SHA-256 trên Dashboard. \\
+        \hline
+        7 & \textbf{Đóng tiến trình Agent} & Mở Task Manager hoặc dùng \texttt{taskkill} để tắt \texttt{OGKAgent}. & Tài khoản chuẩn bị hệ điều hành từ chối quyền. Khi thử tắt bằng quyền quản trị, Windows SCM tự khởi động lại sau 5 giây. & Đối phó chủ động bằng dịch vụ \texttt{LocalSystem} kết hợp SCM Recovery cấu hình trong \texttt{Setup-OGK.bat}. \\
+        \hline
+        8 & \textbf{Chỉnh lùi đồng hồ hoặc khởi động lại PC} & Lùi giờ Windows 3 giờ để kéo dài hạn mức, hoặc khởi động lại máy xóa bộ đếm. & Khi lùi 3 giờ, \texttt{TrustedClock} giữ nguyên hạn mức, ghi \texttt{clock\_tamper} và \texttt{clock.skew}. Khi khởi động lại, \texttt{cache:daily\_usage} khôi phục đủ. & Đối phó triệt để bằng \texttt{time.monotonic()}, neo giờ máy chủ và lưu bộ đệm mã hóa AES-GCM mỗi 10 giây. \\
+        \hline
+        9 & \textbf{Safe Mode, Boot USB hoặc tài khoản khác} & Vào Safe Mode, khởi động Linux từ USB hoặc đăng nhập tài khoản quản trị khác. & Dịch vụ không chạy ngoài hệ điều hành chính; trên Dashboard thiết bị chuyển sang ngoại tuyến và thể hiện khoảng gián đoạn \texttt{last\_seen}. & Giới hạn vật lý vốn có của phần mềm tầng hệ điều hành; khuyến nghị đặt mật khẩu UEFI, khóa USB Boot và bật BitLocker. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{M4 -- Đo đạc hiệu năng hệ thống}
+
+\subsubsection{Phương pháp đo và Môi trường thử nghiệm}
+Toàn bộ số liệu hiệu năng được đo tự động trên môi trường thật gồm Windows 11 64-bit, Python 3.14, SQLite WAL và Uvicorn TLS 1.2+ chứng chỉ ECDSA P-256, sử dụng bộ đếm độ phân giải cao \texttt{time.perf\_counter()} với số mẫu $n \ge 40$ cho mỗi kịch bản:
+\begin{itemize}
+    \item \textbf{Đo DNS Proxy với $n = 50$ mẫu:} Kịch bản \texttt{parent-app/scripts/benchmark\_dns\_m4.py} gửi 50 truy vấn UDP RFC 1035 thật cho ba nhóm \texttt{dns\_block\_50}, \texttt{dns\_doh\_canary\_50} và \texttt{dns\_safesearch\_50}, đồng thời kiểm định độ chính xác trên 50 tên miền chặn và 20 tên miền giáo dục. Kết quả xuất ra tệp \texttt{parent-app/dns\_benchmark\_m4.csv}.
+    \item \textbf{Đo máy chủ và WebSocket với $n = 40$ mẫu:} Kịch bản \texttt{backend-server/ogk-server/scripts/benchmark\_m4.py} đo toàn trình qua HTTPS và WSS cho ba luồng gồm đẩy lệnh khẩn \texttt{ws\_command} đến lúc nhận \texttt{ack}, lưu và đồng bộ chính sách \texttt{policy\_apply} kèm xác thực HMAC-SHA256, và chu kỳ \texttt{heartbeat\_api} ghi SQLite WAL. Kết quả lưu tại \texttt{backend-server/ogk-server/benchmark\_results.csv}.
+    \item \textbf{Đo tài nguyên RAM và CPU:} Đọc chỉ số Working Set qua Win32 API \texttt{GetProcessMemoryInfo} ở ba mốc lúc rảnh, lúc chịu tải cao điểm 120 yêu cầu TLS, WebSocket và Argon2id liên tiếp, và lúc ổn định sau tải.
+\end{itemize}
+
+\subsubsection{Kết quả độ chính xác và độ trễ DNS Proxy cục bộ}
+Kết quả kiểm định độ chính xác trên bộ dữ liệu thử nghiệm ghi nhận:
+\begin{itemize}
+    \item Quy mô bảng phân loại tĩnh đạt \textbf{217 tên miền} chia theo 6 nhóm, đáp ứng yêu cầu tối thiểu 200 tên miền.
+    \item Tỷ lệ chặn trên 50 tên miền kiểm thử kèm tên miền con \texttt{sub.*} đạt \textbf{50/50}, tương đương 100,0\%, vượt mức yêu cầu 95\%.
+    \item Tỷ lệ dương tính giả trên 20 tên miền giáo dục đạt \textbf{0/20}, tương đương 0,0\%.
+\end{itemize}
+
+Bảng 12 và Bảng 13 tổng hợp đầy đủ các phân vị độ trễ $p_{50}$, $p_{95}$, giá trị lớn nhất và trung bình đo được từ hai bộ benchmark.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.22}
+    \caption{Kết quả đo độ trễ DNS Proxy cục bộ chuẩn RFC 1035}
+    \label{tab:m4_dns}
+    \footnotesize
+    \begin{tabular}{|p{0.31\textwidth}|p{0.04\textwidth}|p{0.09\textwidth}|p{0.09\textwidth}|p{0.09\textwidth}|p{0.10\textwidth}|p{0.11\textwidth}|}
+        \hline
+        \textbf{Kịch bản đo DNS Proxy} & \textbf{$n$} & \textbf{$p_{50}$ (ms)} & \textbf{$p_{95}$ (ms)} & \textbf{Max (ms)} & \textbf{Mean (ms)} & \textbf{Đánh giá} \\
+        \hline
+        \texttt{dns\_block\_50} -- Chặn 50 miền và miền con về \texttt{0.0.0.0} & 50 & \textbf{1,101} & \textbf{1,441} & 2,298 & 1,148 & Dưới 2 ms \\
+        \hline
+        \texttt{dns\_doh\_canary\_50} -- Chặn DoH Canary trả \texttt{NXDOMAIN} & 50 & \textbf{1,047} & \textbf{1,412} & 1,669 & 1,082 & Dưới 2 ms \\
+        \hline
+        \texttt{dns\_safesearch\_50} -- SafeSearch trả \texttt{CNAME} và \texttt{A} & 50 & \textbf{1,120} & \textbf{1,294} & 1,748 & 1,065 & Dưới 2 ms \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Khi so sánh có và không có Agent đối với các tên miền hợp lệ phải chuyển tiếp ra DNS ngược dòng có thời gian khứ hồi mạng từ 15 đến 35 ms, chi phí xử lý nội bộ của \texttt{LocalDNSProxy} và \texttt{ReverseDomainTrie} chỉ cộng thêm khoảng \textbf{1,1 ms} ở phân vị $p_{50}$, tương đương dưới 5\% tổng thời gian phân giải nên không ảnh hưởng cảm nhận duyệt web.
+
+\subsubsection{Kết quả độ trễ lệnh WebSocket, áp dụng chính sách và Heartbeat}
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.22}
+    \caption{Kết quả đo độ trễ Server và Agent qua HTTPS TLS 1.2+ và WebSocket}
+    \label{tab:m4_server}
+    \footnotesize
+    \begin{tabular}{|p{0.25\textwidth}|p{0.04\textwidth}|p{0.08\textwidth}|p{0.08\textwidth}|p{0.08\textwidth}|p{0.09\textwidth}|p{0.12\textwidth}|p{0.08\textwidth}|}
+        \hline
+        \textbf{Phép đo toàn trình} & \textbf{$n$} & \textbf{$p_{50}$ (ms)} & \textbf{$p_{95}$ (ms)} & \textbf{Max (ms)} & \textbf{Mean (ms)} & \textbf{Ngưỡng đề bài} & \textbf{Kết quả} \\
+        \hline
+        \texttt{ws\_command} -- Đẩy lệnh khẩn và nhận ACK & 40 & \textbf{71,65} & \textbf{83,97} & 110,23 & 72,46 & Dưới 5.000 ms & \textbf{Đạt} \\
+        \hline
+        \texttt{policy\_apply} -- Lưu, đẩy WS, tải và kiểm HMAC & 40 & \textbf{120,19} & \textbf{148,31} & 158,21 & 123,33 & Dưới 60.000 ms & \textbf{Đạt} \\
+        \hline
+        \texttt{heartbeat\_api} -- Nhịp tim và ghi SQLite WAL & 40 & \textbf{65,08} & \textbf{75,59} & 80,44 & 64,71 & Chu kỳ 60 giây & \textbf{Đạt} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsubsection{Đánh giá tiêu thụ tài nguyên RAM và CPU}
+\begin{itemize}
+    \item \textbf{Bộ nhớ RAM:} Tổ hợp OGK-Server gồm Python 3.14, FastAPI, Uvicorn TLS và SQLAlchemy tiêu thụ \textbf{96,4 MB} lúc rảnh, tăng lên cực đại \textbf{165,0 MB} khi chạy liên tục 120 yêu cầu TLS, WebSocket và Argon2id, rồi hạ ổn định về \textbf{104,0 MB} sau khi kết thúc tải.
+    \item \textbf{Tải CPU phía Agent:} Thay vì băm lại SHA-256 cho toàn bộ tiến trình đang chạy mỗi 3 giây, \texttt{ProcessGuard} dùng bộ nhớ đệm theo khóa \texttt{(exe\_path, st\_mtime, st\_size)} nên chỉ băm các tệp thực thi mới xuất hiện hoặc vừa thay đổi, giữ tải CPU nền dưới 1\% ở trạng thái vận hành bình thường.
+\end{itemize}
+
+\subsection{M5 -- Khả năng chịu lỗi trên ba kịch bản sự cố}
+Hình 9 mô tả máy trạng thái chuyển đổi giữa \texttt{ONLINE} và \texttt{OFFLINE} của OGK-Agent, còn Bảng 14 tổng hợp hành vi mong đợi, hành vi thực tế và thời gian phục hồi cho ba tình huống sự cố.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\textwidth]{diagrams_png/04b_state_offline_online_monotonic.png}
+    \caption{Máy trạng thái chịu lỗi ONLINE/OFFLINE và bảo vệ đồng hồ của OGK-Agent}
+    \label{fig:state_machine}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Đánh giá khả năng chịu lỗi trên ba kịch bản sự cố thực tế}
+    \label{tab:m5_fault}
+    \footnotesize
+    \begin{tabular}{|p{0.18\textwidth}|p{0.24\textwidth}|p{0.34\textwidth}|p{0.14\textwidth}|}
+        \hline
+        \textbf{Kịch bản sự cố} & \textbf{Hành vi mong đợi} & \textbf{Hành vi thực tế đã hiện thực và kiểm chứng} & \textbf{Thời gian phục hồi} \\
+        \hline
+        \textbf{1. Mất mạng Internet hoặc LAN} &
+        Agent không văng lỗi, không yêu cầu ghép đôi lại; duy trì chính sách đệm, tiếp tục đếm giờ và gom sự kiện; khi có mạng đồng bộ lô không cộng trùng. &
+        \texttt{SyncWorker} bắt lỗi mạng, giữ nguyên thông tin trong DPAPI và chuyển sang backoff có jitter từ 5 đến 300 giây. Mọi sự kiện lưu vào \texttt{event\_outbox} kèm \texttt{idempotency\_key} UUID. Khi mạng thông, \texttt{flush\_outbox()} đẩy lô và \texttt{ON CONFLICT DO NOTHING} bảo đảm không trùng lặp như đã kiểm chứng ở \texttt{test\_e2e\_2}. &
+        \textbf{5--15 giây} sau khi có mạng \\
+        \hline
+        \textbf{2. Máy chủ ngừng hoặc khởi động lại} &
+        Không mất trạng thái ghép đôi; WebSocket tự nối lại; chính sách đệm tiếp tục hiệu lực với cơ chế Fail-Closed sau 7 ngày kèm cảnh báo. &
+        Vòng lặp \texttt{\_run\_ws\_loop} tự kết nối lại sau 5 giây; lỗi 5xx hay hết thời gian chờ không bao giờ xóa token; refresh token cũ có cửa sổ ân hạn 10 phút phòng trường hợp tắt máy đúng lúc xoay vòng token. &
+        \textbf{Tối đa 5 giây} cho kênh WebSocket \\
+        \hline
+        \textbf{3. Agent bị dừng đột ngột} &
+        Windows SCM tự khởi động lại dịch vụ; không mất thời lượng đã dùng trong ngày; cổng DNS 53 không bị xung đột. &
+        \texttt{Setup-OGK.bat} cấu hình \texttt{sc failure OGKAgent actions= restart/5000/...} và \texttt{failureflag 1}. Khi bật lại, \texttt{main\_service.py} khôi phục \texttt{cache:daily\_usage} và \texttt{cache:policy} từ SQLite mã hóa DPAPI; cờ \texttt{SO\_EXCLUSIVEADDRUSE} giữ ổn định cổng 53. &
+        \textbf{5--7 giây} gồm 5 giây SCM và thời gian nạp \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{M6 -- Đồng bộ thời gian và Chống chỉnh đồng hồ}
+Để vô hiệu hóa cách chỉnh lùi đồng hồ Windows nhằm kéo dài thời lượng dùng máy hoặc lách khung giờ lịch tuần $7 \times 48$, mô-đun \texttt{TrustedClock} trong \texttt{child-agent/src/timekeeping/trusted\_clock.py} phối hợp hai đồng hồ và hai ngưỡng cảnh báo:
+\begin{enumerate}
+    \item \textbf{Tích lũy thời lượng hoàn toàn bằng đồng hồ đơn điệu:} Thời lượng trôi qua giữa hai chu kỳ đo bằng $\Delta m = m_{\text{now}} - m_{\text{prev}}$ lấy từ \texttt{time.monotonic()}, luôn tăng đều từ khi nhân Windows khởi động và không chịu ảnh hưởng bởi lệnh đổi giờ hệ thống \texttt{SetSystemTime}. Mỗi bước nhảy được chặn trên mức tối đa 10,0 giây để loại trừ thời gian máy ngủ.
+    \item \textbf{Neo thời gian tin cậy theo đồng hồ máy chủ:} Mỗi chu kỳ Heartbeat 60 giây, Agent gửi \texttt{agent\_ts} và \texttt{monotonic\_ms} rồi nhận lại mốc giờ chuẩn \texttt{server\_ts}. Agent thiết lập cặp neo $(t_{\text{anchor}}, m_{\text{anchor}})$ và tính thời gian UTC tin cậy tại mọi thời điểm theo công thức:
+    \begin{equation}
+        t_{\text{trusted}} = t_{\text{anchor,server}} + (m_{\text{now}} - m_{\text{anchor}})
+    \end{equation}
+    Nhờ đó, ngay cả khi đồng hồ Windows bị chỉnh lùi 3 giờ, việc đối chiếu khung giờ trên ma trận $7 \times 48$ và xác định mốc đổi ngày vẫn bám theo thời gian tin cậy của máy chủ.
+    \item \textbf{Hai lớp ngưỡng phát hiện gian lận thời gian:}
+    \begin{itemize}
+        \item \textit{Phía Agent:} So sánh biến thiên đồng hồ tường $\Delta t_{\text{wall}}$ với đồng hồ đơn điệu $\Delta m$; nếu $|\Delta t_{\text{wall}} - \Delta m| > 60$ giây, Agent phát hiện ngay trong 1 giây, giữ nguyên hạn mức và ghi sự kiện \texttt{clock\_tamper} kèm số giây chênh lệch.
+        \item \textit{Phía Server:} Nếu độ lệch $|t_{\text{agent}} - t_{\text{server}}| > 120$ giây, máy chủ bật cờ \texttt{clock\_suspect = true} và ghi bản ghi \texttt{clock.skew} vào \texttt{audit\_log} hiển thị trên Dashboard.
+    \end{itemize}
+\end{enumerate}
+
+Cơ chế này đã được kiểm chứng tự động bởi hai bài kiểm thử: \texttt{test\_clock\_rollback\_3\_hours\_does\_not\_increase\_quota} mô phỏng lùi 10.800 giây mà hạn mức không tăng và kích hoạt \texttt{clock\_tamper}, cùng \texttt{test\_heartbeat\_detects\_clock\_skew} kiểm tra độ lệch 3.600 giây bật cờ cảnh báo và ghi nhật ký kiểm toán.
+
+% ==============================================================================
+% PHẦN 6: KIỂM THỬ TỰ ĐỘNG, BỘ DỮ LIỆU VÀ TRIỂN KHAI THỰC TẾ
+% ==============================================================================
+\section{Kiểm thử tự động, Bộ dữ liệu kiểm thử và Triển khai thực tế}
+
+\subsection{Kết quả kiểm thử tự động}
+Nhóm xây dựng bộ kiểm thử hợp nhất thực thi bằng một lệnh \texttt{python run\_all\_tests.py}, bao phủ bốn phân hệ với tổng cộng \textbf{80/80 bài kiểm thử đạt}, tóm tắt trong Bảng 15.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Tổng hợp kết quả bộ kiểm thử tự động hợp nhất}
+    \label{tab:test_summary}
+    \footnotesize
+    \begin{tabular}{|p{0.05\textwidth}|p{0.25\textwidth}|p{0.40\textwidth}|p{0.07\textwidth}|p{0.11\textwidth}|}
+        \hline
+        \textbf{STT} & \textbf{Phân hệ kiểm thử} & \textbf{Phạm vi kiểm chứng chính} & \textbf{Số test} & \textbf{Kết quả} \\
+        \hline
+        1 & \textbf{OGK-Server} \newline \texttt{backend-server/ogk-server/} \newline \texttt{tests/} &
+        Băm Argon2id và scrypt, Access và Refresh Token kèm cửa sổ ân hạn 10 phút, HMAC-SHA256, AES-256-GCM máy chủ, TOTP 2FA, CSRF, khóa 5 lần sai, rate-limit IP, hủy phiên 12 giờ phía máy chủ, chống IDOR, quyền đọc \texttt{child\_view}, WebSocket push và ACK, xuất CSV/PDF, tạm nghỉ 2 giờ, nhiệm vụ thưởng giờ, xác thực gỡ cài đặt, tự xóa 90 ngày và diễn giải nhật ký tiếng Việt. &
+        \textbf{58} & \textbf{58/58 PASS} \\
+        \hline
+        2 & \textbf{OGK Child-Agent} \newline \texttt{child-agent/tests/} &
+        Lùi đồng hồ 3 giờ không tăng quota, nhàn rỗi trên 5 phút và khóa màn hình dừng đếm, cảnh báo chuẩn cho quota 3 phút kèm ân hạn 60 giây, ngân sách nhóm độc lập, nhắc nghỉ mắt 20-20-20, bền vững trạng thái ngày, AES-GCM chống sửa bit, chốt chống theo dõi lén, từ chối HMAC rỗng hoặc sai, từ chối sai SPKI pin và khử lặp lệnh Heartbeat. &
+        \textbf{9} & \textbf{9/9 PASS} \\
+        \hline
+        3 & \textbf{OGK Infra} \newline \texttt{parent-app/tests/} &
+        Bảng 217 tên miền thuộc 6 nhóm, kiểm định 100\% chặn trên 50 miền và 0\% dương tính giả trên 20 miền giáo dục, \texttt{ReverseDomainTrie} wildcard, gói UDP RFC 1035, DoH Canary, SafeSearch \texttt{CNAME} kèm \texttt{A}, \texttt{ProcessGuard} SHA-256 chống đổi tên \texttt{.exe}, bộ 60 tên miền Phụ lục và chuẩn hóa tên miền cấp 2. &
+        \textbf{7} & \textbf{7/7 PASS} \\
+        \hline
+        4 & \textbf{End-to-End Integration} \newline \texttt{tests/} \newline \texttt{test\_e2e\_integration.py} &
+        Sáu kịch bản tích hợp chạy liên thông trực tiếp giữa FastAPI Server, \texttt{SyncWorker}, \texttt{LocalStorage}, \texttt{ScreenTimeEngine} và \texttt{LocalDNSProxy}, liệt kê chi tiết tại Bảng 16. &
+        \textbf{6} & \textbf{6/6 PASS} \\
+        \hline
+        & \textbf{Tổng cộng} & Toàn bộ bốn phân hệ kiểm thử tự động & \textbf{80} & \textbf{100\% PASS} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Bảng 16 mô tả chi tiết 6 kịch bản tích hợp đầu cuối trong \texttt{tests/test\_e2e\_integration.py}; Hình 10 và Hình 11 minh họa kết quả thực thi kiểm thử đơn vị và bộ kiểm thử hợp nhất 80/80 đạt.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Danh sách 6 kịch bản kiểm thử tích hợp đầu cuối}
+    \label{tab:e2e_cases}
+    \footnotesize
+    \begin{tabular}{|p{0.36\textwidth}|p{0.56\textwidth}|}
+        \hline
+        \textbf{Tên kịch bản tích hợp} & \textbf{Luồng kiểm chứng liên thông giữa Server, Agent và DNS} \\
+        \hline
+        \texttt{test\_e2e\_1\_enroll\_policy\_sync\_} \newline \texttt{and\_dns\_blocking} & Tạo mã ghép đôi, thực hiện Enroll, Heartbeat kéo chính sách v1, xác thực HMAC-SHA256, nạp vào \texttt{LocalDNSProxy} rồi kiểm tra chặn thực tế qua UDP/53 và cho phép miền giáo dục. \\
+        \hline
+        \texttt{test\_e2e\_2\_offline\_outbox\_} \newline \texttt{idempotent\_sync\_and\_dashboard\_stats} & Mô phỏng mất mạng, ghi sự kiện vào SQLite Outbox, đồng bộ lô hai lần liên tiếp chứng minh không cộng trùng, rồi kiểm tra hiển thị trên Dashboard và xuất CSV/PDF. \\
+        \hline
+        \texttt{test\_e2e\_3\_extra\_time\_request\_} \newline \texttt{and\_command\_ack\_cycle} & Trẻ gửi xin thêm 15 phút, phụ huynh duyệt, Agent nhận lệnh \texttt{add\_time} qua Heartbeat, cộng 900 giây vào bộ đếm và gửi ACK HTTP để chu kỳ sau không chạy lặp. \\
+        \hline
+        \texttt{test\_e2e\_4\_parent\_pause\_mode\_} \newline \texttt{and\_reward\_task\_completion} & Phụ huynh bật tạm nghỉ 2 giờ, Agent nhận trạng thái Pause; phụ huynh giao nhiệm vụ thưởng 15 phút, trẻ báo xong, phụ huynh duyệt và hệ thống tự cộng giờ. \\
+        \hline
+        \texttt{test\_e2e\_5\_wipe\_data\_clears\_} \newline \texttt{server\_and\_agent\_outbox} & Phụ huynh bấm xóa toàn bộ dữ liệu của trẻ, máy chủ xóa sạch bảng sự kiện và yêu cầu, Agent nhận \texttt{wipe\_data}, làm sạch Outbox cùng \texttt{cache:daily\_usage} và gửi ACK. \\
+        \hline
+        \texttt{test\_e2e\_6\_legitimate\_uninstall\_} \newline \texttt{and\_child\_view\_transparency} & Xác minh \texttt{child\_view} đọc được thống kê và Audit Log nhưng bị \texttt{403} mọi POST; xác minh \texttt{/api/v1/uninstall-verify} từ chối sai mật khẩu hay sai chủ sở hữu, và thu hồi thiết bị kèm ghi \texttt{device.uninstall} khi hợp lệ. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{test_unit.png}
+    \caption{Kết quả kiểm thử đơn vị phân hệ Child-Agent}
+    \label{fig:test_unit}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/test_results.png}
+    \caption{Kết quả chạy bộ kiểm thử tự động hợp nhất đạt 80/80 bài kiểm thử}
+    \label{fig:test_all}
+\end{figure}
+
+\subsection{Bộ dữ liệu 60 tên miền kiểm thử an toàn}
+Tuân thủ quy định an toàn dữ liệu kiểm thử không dùng hay truy cập nội dung người lớn thật, nhóm nộp kèm hai tệp trong thư mục \texttt{docs/} gồm \texttt{domain\_categories.csv} với 217 tên miền thuộc 6 nhóm và \texttt{test\_dataset\_60.csv} gồm đúng 60 tên miền kiểm thử phân bố theo Phụ lục đề bài như Bảng 17.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Phân bố bộ 60 tên miền kiểm thử an toàn theo Phụ lục đề bài}
+    \label{tab:dataset60}
+    \footnotesize
+    \begin{tabular}{|p{0.05\textwidth}|p{0.20\textwidth}|p{0.08\textwidth}|p{0.20\textwidth}|p{0.34\textwidth}|}
+        \hline
+        \textbf{STT} & \textbf{Nhóm nội dung} & \textbf{Số lượng} & \textbf{Hành vi kỳ vọng} & \textbf{Tên miền đại diện an toàn} \\
+        \hline
+        1 & Giáo dục & \textbf{20} & \texttt{ALLOW}, 0\% dương tính giả & \texttt{hcmus.edu.vn}, \texttt{fit.hcmus.edu.vn}, \texttt{vnuhcm.edu.vn}, \texttt{moet.gov.vn}, \texttt{wikipedia.org}, \texttt{khanacademy.org}, \texttt{coursera.org}, \texttt{edx.org}, \texttt{duolingo.com}, \texttt{mit.edu}, \texttt{geogebra.org}, \texttt{desmos.com} \\
+        \hline
+        2 & Giải trí phù hợp lứa tuổi & \textbf{10} & \texttt{LIMIT} và SafeSearch & \texttt{youtube.com}, \texttt{youtu.be}, \texttt{ytimg.com}, \texttt{netflix.com}, \texttt{spotify.com}, \texttt{soundcloud.com}, \texttt{zingmp3.vn}, \texttt{nhaccuatui.com} \\
+        \hline
+        3 & Mạng xã hội & \textbf{8} & \texttt{BLOCK} mặc định cho 6--11 tuổi & \texttt{facebook.com}, \texttt{fb.com}, \texttt{fbcdn.net}, \texttt{messenger.com}, \texttt{instagram.com}, \texttt{threads.net}, \texttt{tiktok.com}, \texttt{tiktokv.com} \\
+        \hline
+        4 & Trò chơi trực tuyến & \textbf{7} & \texttt{LIMIT} theo ngân sách nhóm & \texttt{roblox.com}, \texttt{rbxcdn.com}, \texttt{steampowered.com}, \texttt{steamcommunity.com}, \texttt{steamstatic.com}, \texttt{epicgames.com}, \texttt{unrealengine.com} \\
+        \hline
+        5 & Điểm cuối DoH & \textbf{5} & \texttt{NXDOMAIN} để tắt DoH & \texttt{use-application-dns.net}, \texttt{dns.google}, \texttt{cloudflare-dns.com}, \texttt{dns.quad9.net}, \texttt{mozilla.cloudflare-dns.com} \\
+        \hline
+        6 & Tên miền mô phỏng cần chặn theo RFC 2606 [2] & \textbf{10} & \texttt{BLOCK} trả \texttt{0.0.0.0} hoặc \texttt{NXDOMAIN} & \texttt{adult-test-block.example}, \texttt{gambling-test-block.example}, \texttt{violence-test-block.example}, \texttt{phishing-test-block.example}, \texttt{malware-test-block.example}, \texttt{betting-demo.test}, \texttt{casino-demo.test}, \texttt{nsfw-canary.test}, \texttt{restricted-content.test}, \texttt{darkweb-gateway.test} \\
+        \hline
+        & \textbf{Tổng cộng} & \textbf{60} & \textbf{100\% tên miền an toàn} & Đáp ứng đầy đủ 6 nhóm kiểm thử của Phụ lục đề bài \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Quy trình cài đặt trên máy Windows 10/11 sạch trong 15 phút}
+Để giảng viên dễ cài thử trên máy Windows sạch, toàn bộ thao tác triển khai được đóng gói thành bốn kịch bản ở thư mục gốc kèm hướng dẫn trong \texttt{README.md}:
+\begin{enumerate}
+    \item \textbf{Cài đặt một chạm bằng \texttt{Setup-OGK.bat} với quyền Administrator:} Kịch bản tự tạo môi trường ảo \texttt{.venv}, cài đặt các gói phụ thuộc, tự chuyển SQLAlchemy sang chế độ thuần Python nếu Windows Smart App Control chặn tệp \texttt{.pyd}, sinh cặp chứng chỉ CA và Server TLS 1.2+ kèm mã ghim \texttt{pin.txt}, nạp sẵn dữ liệu demo qua \texttt{scripts/seed\_demo.py} và đăng ký dịch vụ \texttt{OGKAgent} có SCM Recovery.
+    \item \textbf{Khởi động và ghép đôi bằng \texttt{Start-OGK.bat}:} Khởi chạy OGK-Server tại địa chỉ \texttt{https://127.0.0.1:8443}, chờ cổng 8443 sẵn sàng rồi tự mở trình duyệt tới bảng điều khiển phụ huynh. Giảng viên đăng nhập bằng tài khoản demo tạo sẵn gồm phụ huynh \texttt{phuhuynh@ogk.local} mật khẩu \texttt{OgkParent2026!}, tài khoản trẻ xem \texttt{be.na@ogk.local} mật khẩu \texttt{OgkChild2026!}, hoặc quản trị \texttt{admin@ogk.local} mật khẩu \texttt{OgkAdmin2026!}. Sau khi tạo mã ghép đôi 8 ký tự và nhập vào hộp thoại ghép đôi trên máy trẻ, dịch vụ \texttt{OGKAgent} cùng biểu tượng khiên trên khay hệ thống tự động vận hành.
+    \item \textbf{Dừng tạm thời hoặc gỡ cài đặt hợp pháp:} Chạy \texttt{Stop-OGK.bat} để dừng toàn bộ dịch vụ và trả sạch DNS về DHCP, xóa khóa Registry DoH cùng quy tắc Firewall; hoặc chạy \texttt{Uninstall-OGK.bat} hay chọn gỡ cài đặt trực tiếp từ menu khay hệ thống để xác thực mật khẩu phụ huynh trước khi gỡ bỏ.
+\end{enumerate}
+
+% ==============================================================================
+% PHẦN 7: KHAI BÁO SỬ DỤNG AI, HẠN CHẾ VÀ KẾT LUẬN
+% ==============================================================================
+\section{Khai báo sử dụng AI, Hạn chế tồn dư và Kết luận}
+
+\subsection{Khai báo sử dụng công cụ AI}
+Nhóm thực hiện khai báo đầy đủ các công cụ AI đã tham khảo trong quá trình phát triển cùng cách nhóm kiểm chứng lại từng hạng mục trong Bảng 18 và tệp \texttt{docs/AI\_USAGE.md}.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Khai báo phạm vi sử dụng công cụ AI và quy trình kiểm chứng của nhóm}
+    \label{tab:ai_usage}
+    \footnotesize
+    \begin{tabular}{|p{0.05\textwidth}|p{0.21\textwidth}|p{0.16\textwidth}|p{0.23\textwidth}|p{0.22\textwidth}|}
+        \hline
+        \textbf{STT} & \textbf{Hạng mục và vị trí} & \textbf{Công cụ AI} & \textbf{Vai trò hỗ trợ của AI} & \textbf{Cách nhóm đã kiểm chứng} \\
+        \hline
+        1 & Backend Server, API, RBAC, Session, TOTP và Dashboard web tại \texttt{backend-server/} & Google Gemini trên Antigravity IDE, ChatGPT & Gợi ý cấu trúc FastAPI và SQLAlchemy 2.0, rà soát lỗi IDOR, CSRF, hủy phiên, hỗ trợ AES-256-GCM, TOTP, bộ chọn giờ 24 giờ và đồng bộ nhận diện logo. & Chạy 58 kiểm thử tự động trong \texttt{tests/}, kiểm thử thủ công phát lại cookie sau khi đăng xuất, truy cập chéo IDOR và kiểm tra trực tiếp trên trình duyệt. \\
+        \hline
+        2 & DNS Proxy RFC 1035, Trie và ProcessGuard tại \texttt{parent-app/} & Google Gemini trên Antigravity IDE, ChatGPT & Hỗ trợ tối ưu đóng gói RFC 1035 cho \texttt{CNAME}, \texttt{A}, \texttt{NODATA}, rà soát an toàn đa luồng và đối phó DoH/DoT ba lớp. & Chạy \texttt{test\_tv1\_infra.py} và \texttt{benchmark\_dns\_m4.py} với 50 mẫu đạt 100\% chặn, 0\% dương tính giả giáo dục; kiểm tra lại bằng \texttt{nslookup} và Wireshark. \\
+        \hline
+        3 & Agent Service, TrustedClock, DPAPI, Sync và Tray UI tại \texttt{child-agent/} & Google Gemini trên Antigravity IDE, ChatGPT & Rà soát cơ chế \texttt{time.monotonic()}, căn chỉnh cấu trúc Win64 \texttt{WTSINFOEXW}, chống lặp lệnh Heartbeat và tinh gọn giao diện cục bộ cho trẻ. & Chạy \texttt{test\_member3\_core.py} và 6 kịch bản \texttt{test\_e2e\_integration.py} cho lùi giờ 3 giờ, nhàn rỗi quá 5 phút, mất mạng, sửa bit AES-GCM và ẩn khay hệ thống. \\
+        \hline
+        4 & Kịch bản vận hành \texttt{*.bat}, \texttt{pair\_helper.py} và \texttt{uninstall\_helper.py} & Google Gemini trên Antigravity IDE & Rà soát cú pháp batch Windows, bổ sung SCM Recovery, ghim TLS khi ghép đôi và hoàn thiện luồng gỡ cài đặt hợp pháp. & Chạy thật trên Windows 11 64-bit, kiểm tra chế độ thuần Python của SQLAlchemy, khôi phục DNS và Firewall cùng kiểm thử \texttt{/uninstall-verify}. \\
+        \hline
+        5 & Tài liệu kỹ thuật \texttt{PRIVACY.md}, \texttt{THREATMODEL.md} và báo cáo & Google Gemini trên Antigravity IDE, ChatGPT & Hỗ trợ đối chiếu yêu cầu đề bài, chuẩn hóa bảng OWASP ASVS 4.0 và biên tập bố cục báo cáo. & Đối chiếu từng mục với mã nguồn thực tế; toàn bộ số liệu M4 trích trực tiếp từ các tệp CSV kết quả benchmark. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Hạn chế tồn dư và Hướng phát triển}
+Trong phạm vi triển khai phòng lab, nhóm ghi nhận các hạn chế hiện có và hướng nâng cấp tiếp theo:
+\begin{itemize}
+    \item \textbf{Hạn chế hiện tại:}
+    \begin{enumerate}
+        \item Bộ giới hạn tần suất \texttt{login\_limiter} đang lưu trong bộ nhớ tiến trình, phù hợp triển khai Uvicorn đơn tiến trình quy mô gia đình và phòng lab; khi mở rộng đa tiến trình cần chuyển sang kho bộ nhớ chia sẻ như Redis.
+        \item Dashboard web hiện nạp Tailwind CSS và HTMX từ CDN nên trình duyệt phía phụ huynh cần có Internet; nếu triển khai mạng LAN hoàn toàn cô lập thì cần lưu cục bộ hai tệp này vào thư mục \texttt{app/static/}.
+        \item Các kỹ thuật vượt rào ở tầng ứng dụng hoặc tầng vật lý như tiện ích VPN chạy qua HTTPS 443 tới địa chỉ IP lạ, tài khoản quản trị viên, chế độ Safe Mode hoặc khởi động từ USB nằm ngoài phạm vi kiểm soát của DNS Proxy ở không gian người dùng.
+    \end{enumerate}
+    \item \textbf{Hướng phát triển:}
+    \begin{enumerate}
+        \item Nâng cấp chữ ký toàn vẹn chính sách từ khóa đối xứng \texttt{HMAC-SHA256} sang chữ ký số bất đối xứng \textbf{Ed25519} để khóa riêng chỉ nằm trên máy chủ còn Agent chỉ giữ khóa công khai.
+        \item Nghiên cứu bổ sung bộ lọc \textbf{Windows Filtering Platform} kiểm tra TLS ClientHello SNI ở tầng nhân nhằm chặn truy cập trực tiếp bằng địa chỉ IP mà vẫn không giải mã lưu lượng HTTPS.
+        \item Mở rộng Agent sang macOS và Linux sử dụng \texttt{systemd-resolved}, kết hợp ứng dụng di động gửi thông báo đẩy cho phụ huynh mỗi khi trẻ gửi yêu cầu xin thêm giờ.
+    \end{enumerate}
+\end{itemize}
+
+\subsection{Kết luận}
+Đồ án \textbf{OpenGuard Kids} đã xây dựng hoàn chỉnh một hệ thống quản lý thời gian và lọc nội dung an toàn cho trẻ em trên Windows 10 và Windows 11 bản 64-bit theo hướng minh bạch, thu thập dữ liệu tối thiểu và chống lạm dụng theo dõi lén. Toàn bộ các yêu cầu chức năng từ F1 đến F4, bảo mật và quyền riêng tư F5, sáu hạng mục kỹ thuật hệ thống và mạng M1 đến M6 cùng các tính năng mở rộng như TOTP 2FA, bộ chọn giờ 24 giờ, ngân sách nhóm ứng dụng, nhiệm vụ thưởng giờ, xuất báo cáo CSV và PDF, nhắc nghỉ mắt 20-20-20, chế độ tạm nghỉ 2 giờ và gỡ cài đặt có xác thực phụ huynh đều đã được hoàn thiện. Kết quả chạy \textbf{80/80 bài kiểm thử tự động} đạt 100\% và các phép đo hiệu năng thực nghiệm M4 đều đáp ứng tốt ngưỡng yêu cầu của đề bài.
+
+% ==============================================================================
+% TÀI LIỆU THAM KHẢO (DANH SÁCH ĐÁNH SỐ CHUẨN DỄ EXPORT SANG WORD)
+% ==============================================================================
+\newpage
+\section*{Tài liệu tham khảo}
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+
+\begin{enumerate}
+    \item P. Mockapetris, \textit{RFC 1035: Domain Names -- Implementation and Specification}, Internet Engineering Task Force, tháng 11 năm 1987.
+    \item D. Eastlake và A. Panitz, \textit{RFC 2606: Reserved Top Level DNS Names}, IETF, tháng 6 năm 1999.
+    \item D. M'Raihi, S. Machani, M. Pei và J. Rydell, \textit{RFC 6238: TOTP: Time-Based One-Time Password Algorithm}, IETF, tháng 5 năm 2011.
+    \item I. Fette và A. Melnikov, \textit{RFC 6455: The WebSocket Protocol}, IETF, tháng 12 năm 2011.
+    \item Z. Hu, L. Zhu, J. Heidemann, A. Mankin, D. Wessels và P. Hoffman, \textit{RFC 7858: Specification for DNS over Transport Layer Security}, IETF, tháng 5 năm 2016.
+    \item P. Hoffman và P. McManus, \textit{RFC 8484: DNS Queries over HTTPS}, IETF, tháng 10 năm 2018.
+    \item OWASP Foundation, \textit{OWASP Application Security Verification Standard 4.0.3}, 2021.
+    \item Chính phủ nước Cộng hòa xã hội chủ nghĩa Việt Nam, \textit{Nghị định số 13/2023/NĐ-CP ngày 17/4/2023 về bảo vệ dữ liệu cá nhân}, Hà Nội, 2023.
+    \item Microsoft Learn, \textit{Windows Service Control Manager, Service Recovery Options, Named Pipes, Windows ACL and Data Protection API Documentation}, Microsoft Corporation, 2025.
+    \item S. Ramírez, \textit{FastAPI Framework Documentation}; M. Bayer, \textit{SQLAlchemy 2.0 Documentation}; SQLite Consortium, \textit{Write-Ahead Logging in SQLite}, 2025.
+\end{enumerate}
+
+\end{document}

@@ -3,6 +3,7 @@ import os
 import secrets
 import sqlite3
 import subprocess
+import threading
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -39,11 +40,18 @@ class LocalCryptoManager:
             raise RuntimeError("Môi trường Windows yêu cầu pywin32 (win32crypt) cho DPAPI.")
 
         if self.key_path.exists():
-            protected_blob = self.key_path.read_bytes()
-            _, dek = win32crypt.CryptUnprotectData(
-                protected_blob, APP_ENTROPY, None, None, 0
-            )
-            return dek
+            try:
+                protected_blob = self.key_path.read_bytes()
+                _, dek = win32crypt.CryptUnprotectData(
+                    protected_blob, APP_ENTROPY, None, None, 0
+                )
+                return dek
+            except Exception:
+                # Khóa DPAPI cũ thuộc tài khoản Windows khác hoặc bị hỏng -> tạo khóa mới
+                try:
+                    self.key_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
         # Sinh khóa mới và bảo vệ bằng DPAPI flags=0 (gắn với ngữ cảnh tài khoản SYSTEM)
         dek = secrets.token_bytes(32)
@@ -67,10 +75,10 @@ class LocalCryptoManager:
         return plaintext.decode("utf-8")
 
 
-def enforce_windows_acl(target_dir: Path) -> None:
-    """Thiết lập ACL trên ProgramData: chỉ SYSTEM và Administrators được quyền ghi."""
+def enforce_windows_acl(target_dir: Path, token_file: Optional[Path] = None) -> None:
+    """Thiết lập ACL trên ProgramData: chỉ SYSTEM và Administrators được quyền ghi.
+    Nếu truyền token_file (ipc_token.txt), giữ quyền chỉ-đọc (R) cho Authenticated Users để Tray UI kết nối IPC."""
     target_dir.mkdir(parents=True, exist_ok=True)
-    # Tắt kế thừa (/inheritance:r), chỉ cấp Full Control cho SYSTEM và Administrators
     cmd = [
         "icacls",
         str(target_dir),
@@ -82,6 +90,18 @@ def enforce_windows_acl(target_dir: Path) -> None:
     res = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if res.returncode != 0:
         raise PermissionError(f"Không thể áp đặt Windows ACL: {res.stderr.strip()}")
+    if token_file and token_file.exists():
+        subprocess.run(
+            ["icacls", str(target_dir), "/grant", "*S-1-5-11:(X)"],
+            capture_output=True, text=True, check=False,
+        )
+        subprocess.run(
+            [
+                "icacls", str(token_file), "/inheritance:r", "/grant:r",
+                "*S-1-5-18:F", "*S-1-5-32-544:F", "*S-1-5-11:R",
+            ],
+            capture_output=True, text=True, check=False,
+        )
 
 
 @dataclass(frozen=True)
@@ -97,12 +117,16 @@ class LocalStorage:
         "app_start", "app_stop", "domain_query", "blocked_app",
         "blocked_domain", "quota_warning", "locked",
         "unlock_request", "override_granted",
+        "clock_tamper", "screen_time", "tray_hidden", "agent_stop",
     }
 
     def __init__(self, db_path: Path, crypto: LocalCryptoManager) -> None:
         self.db_path = db_path
         self.crypto = crypto
         self.conn = sqlite3.connect(str(db_path), timeout=10.0, check_same_thread=False)
+        # Một kết nối dùng chung cho nhiều luồng (sync, DNS/ProcessGuard, IPC, vòng lặp chính):
+        # tuần tự hóa để các transaction không lồng/cắt ngang nhau.
+        self._lock = threading.RLock()
         self._init_db()
 
     def _init_db(self) -> None:
@@ -138,16 +162,21 @@ class LocalStorage:
 
     def put_secret(self, key: str, value: str) -> None:
         enc = self.crypto.encrypt_field(value, aad=f"kv_secrets:{key}")
-        with self.conn:
+        with self._lock, self.conn:
             self.conn.execute(
                 "INSERT OR REPLACE INTO kv_secrets (key, enc_value) VALUES (?, ?)",
                 (key, enc),
             )
 
+    def delete_secret(self, key: str) -> None:
+        with self._lock, self.conn:
+            self.conn.execute("DELETE FROM kv_secrets WHERE key = ?", (key,))
+
     def get_secret(self, key: str) -> Optional[str]:
-        row = self.conn.execute(
-            "SELECT enc_value FROM kv_secrets WHERE key = ?", (key,)
-        ).fetchone()
+        with self._lock:
+            row = self.conn.execute(
+                "SELECT enc_value FROM kv_secrets WHERE key = ?", (key,)
+            ).fetchone()
         if not row:
             return None
         return self.crypto.decrypt_field(row[0], aad=f"kv_secrets:{key}")
@@ -167,7 +196,7 @@ class LocalStorage:
             raise ValueError(f"Loại sự kiện không hợp lệ: {event_type}")
 
         idem_key = str(uuid.uuid4())
-        with self.conn:
+        with self._lock, self.conn:
             self.conn.execute(
                 """
                 INSERT INTO event_outbox
@@ -179,16 +208,17 @@ class LocalStorage:
         return idem_key
 
     def fetch_unsynced_batch(self, limit: int = 100) -> list[QueuedEvent]:
-        rows = self.conn.execute(
-            """
-            SELECT idempotency_key, ts, device_id, child_id, type, subject, duration_sec, policy_id
-            FROM event_outbox
-            WHERE synced = 0
-            ORDER BY ts ASC
-            LIMIT ?
-            """,
-            (limit,),
-        ).fetchall()
+        with self._lock:
+            rows = self.conn.execute(
+                """
+                SELECT idempotency_key, ts, device_id, child_id, type, subject, duration_sec, policy_id
+                FROM event_outbox
+                WHERE synced = 0
+                ORDER BY ts ASC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
         return [
             QueuedEvent(
                 idempotency_key=r[0],
@@ -210,7 +240,7 @@ class LocalStorage:
         if not keys:
             return
         placeholders = ",".join("?" for _ in keys)
-        with self.conn:
+        with self._lock, self.conn:
             self.conn.execute(
                 f"UPDATE event_outbox SET synced = 1 WHERE idempotency_key IN ({placeholders})",
                 keys,
@@ -218,8 +248,9 @@ class LocalStorage:
 
     def secure_wipe_all(self) -> None:
         """Thực thi yêu cầu 'Xóa toàn bộ dữ liệu của con tôi' ở bộ đệm Agent."""
-        with self.conn:
-            self.conn.execute("DELETE FROM event_outbox;")
-            self.conn.execute("DELETE FROM kv_secrets WHERE key LIKE 'cache:%';")
-        # VACUUM phải chạy ngoài transaction để ghi đè trang nhớ vật lý
-        self.conn.execute("VACUUM;")
+        with self._lock:
+            with self.conn:
+                self.conn.execute("DELETE FROM event_outbox;")
+                self.conn.execute("DELETE FROM kv_secrets WHERE key LIKE 'cache:%';")
+            # VACUUM phải chạy ngoài transaction để ghi đè trang nhớ vật lý
+            self.conn.execute("VACUUM;")

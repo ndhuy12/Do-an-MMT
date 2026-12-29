@@ -12,13 +12,16 @@ from ogk_infra.dns_proxy import (
     PolicySnapshot,
     QTYPE_A,
     QTYPE_AAAA,
+    QTYPE_CNAME,
     build_dns_query,
 )
 from ogk_infra.domain_trie import (
+    APPENDIX_60_TEST_DOMAINS,
     PUBLIC_TEST_20_EDU_DOMAINS,
     PUBLIC_TEST_50_BLOCK_DOMAINS,
     build_default_trie,
     count_default_domains,
+    extract_second_level_domain,
 )
 from ogk_infra.engine import InfraEngine
 from ogk_infra.process_guard import ProcessGuard
@@ -176,8 +179,14 @@ def test_infra_engine_facade_contract_for_tv2_tv3():
             assert socket.inet_ntoa(resp[-4:]) == "0.0.0.0"
 
         # Kiểm tra sự kiện bắn ra khớp 100% EventIn của Server TV2
-        assert len(events_received) >= 1
-        ev, _reason = events_received[0]
+        # (Lọc đúng sự kiện blocked_domain vì luồng nền ProcessGuard có thể bắn app_start song song)
+        blocked_evs = [
+            (ev, reason)
+            for ev, reason in events_received
+            if ev.get("type") == "blocked_domain" and ev.get("subject") == "sub.example-bad.test"
+        ]
+        assert len(blocked_evs) >= 1
+        ev, _reason = blocked_evs[0]
         assert ev["type"] == "blocked_domain"
         assert ev["subject"] == "sub.example-bad.test"
         assert ev["policy_id"] == 42
@@ -185,3 +194,45 @@ def test_infra_engine_facade_contract_for_tv2_tv3():
         assert isinstance(ev["ts"], int)
     finally:
         engine.stop()
+
+
+def test_appendix_60_domains_sld_normalization_cname_and_group_budget():
+    # 1. Bộ 60 tên miền Phụ lục DoAn01.docx: 20 + 10 + 8 + 7 + 5 + 10 = 60
+    assert len(APPENDIX_60_TEST_DOMAINS["education"]) == 20
+    assert len(APPENDIX_60_TEST_DOMAINS["entertainment"]) == 10
+    assert len(APPENDIX_60_TEST_DOMAINS["social"]) == 8
+    assert len(APPENDIX_60_TEST_DOMAINS["games"]) == 7
+    assert len(APPENDIX_60_TEST_DOMAINS["doh_endpoints"]) == 5
+    assert len(APPENDIX_60_TEST_DOMAINS["simulated_block"]) == 10
+
+    # 2. Chuẩn hóa tên miền cấp hai (F3)
+    assert extract_second_level_domain("www.youtube.com") == "youtube.com"
+    assert extract_second_level_domain("r3---sn.googlevideo.com") == "googlevideo.com"
+    assert extract_second_level_domain("fit.hcmus.edu.vn") == "hcmus.edu.vn"
+
+    # 3. Hết ngân sách riêng nhóm games -> chặn tên miền games dù còn hạn mức ngày
+    pol = PolicySnapshot({
+        "schedule": ["1" * 48] * 7,
+        "quota_min": [120] * 7,
+        "categories": {
+            "education": "allow", "entertainment": "limit", "social": "block",
+            "games": "limit", "inappropriate": "block", "uncategorized": "limit",
+        },
+        "safesearch": True,
+    })
+    assert pol.evaluate_domain("play.roblox.com", used_sec_today=60)[0] == "ALLOW"
+    pol.set_exhausted_groups({"games"})
+    assert pol.evaluate_domain("play.roblox.com", used_sec_today=60)[0] == "BLOCK"
+    assert pol.evaluate_domain("hcmus.edu.vn", used_sec_today=60)[0] == "ALLOW"
+
+    # 4. SafeSearch CNAME query trực tiếp (nslookup -type=CNAME www.google.com)
+    proxy = LocalDNSProxy(policy=pol, bind_host="127.0.0.1", bind_port=0)
+    proxy.start()
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.settimeout(2.0)
+            s.sendto(build_dns_query("www.google.com", QTYPE_CNAME, txid=0xCAFE), ("127.0.0.1", proxy.actual_port))
+            resp, _ = s.recvfrom(4096)
+            assert b"forcesafesearch" in resp
+    finally:
+        proxy.stop()

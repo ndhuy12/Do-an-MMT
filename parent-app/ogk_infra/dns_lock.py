@@ -12,6 +12,8 @@ _DOH_POLICY_KEYS = [
     r"SOFTWARE\Policies\Microsoft\Edge",
     r"SOFTWARE\Policies\BraveSoftware\Brave",
 ]
+_FIREFOX_DOH_KEY = r"SOFTWARE\Policies\Mozilla\Firefox\DNSOverHTTPS"
+_KNOWN_DOH_IPS = "1.1.1.1,1.0.0.1,8.8.8.8,8.8.4.4,9.9.9.9,149.112.112.112"
 
 
 def list_active_windows_interfaces() -> list[str]:
@@ -46,7 +48,7 @@ def flush_dns_cache() -> None:
 
 
 def disable_browser_doh() -> None:
-    """Tắt DNS-over-HTTPS (Secure DNS) trên Chrome, Edge, Brave bằng Group Policy Registry."""
+    """Tắt DNS-over-HTTPS (Secure DNS) trên Chrome, Edge, Brave và Firefox bằng Group Policy Registry."""
     if os.name != "nt":
         return
     for subkey in _DOH_POLICY_KEYS:
@@ -55,6 +57,12 @@ def disable_browser_doh() -> None:
                 winreg.SetValueEx(key, "DnsOverHttpsMode", 0, winreg.REG_SZ, "off")
         except Exception:
             pass
+    try:
+        with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, _FIREFOX_DOH_KEY) as key:
+            winreg.SetValueEx(key, "Enabled", 0, winreg.REG_DWORD, 0)
+            winreg.SetValueEx(key, "Locked", 0, winreg.REG_DWORD, 1)
+    except Exception:
+        pass
 
 
 def restore_browser_doh() -> None:
@@ -67,6 +75,15 @@ def restore_browser_doh() -> None:
                 winreg.DeleteValue(key, "DnsOverHttpsMode")
         except Exception:
             pass
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, _FIREFOX_DOH_KEY, 0, winreg.KEY_SET_VALUE) as key:
+            for val in ("Enabled", "Locked"):
+                try:
+                    winreg.DeleteValue(key, val)
+                except Exception:
+                    pass
+    except Exception:
+        pass
 
 
 def lock_dns_to_localhost(interface_name: str | None = None) -> list[str]:
@@ -117,11 +134,27 @@ def block_dot_firewall() -> bool:
     if os.name != "nt":
         return False
     try:
+        subprocess.run(
+            ["netsh", "advfirewall", "firewall", "delete", "rule", "name=OGK_Block_DoT_853"],
+            capture_output=True, text=True, timeout=5, check=False,
+        )
         r = subprocess.run(
             [
                 "netsh", "advfirewall", "firewall", "add", "rule",
                 "name=OGK_Block_DoT_853", "dir=out", "action=block",
                 "protocol=TCP", "remoteport=853",
+            ],
+            capture_output=True, text=True, timeout=5, check=False,
+        )
+        subprocess.run(
+            ["netsh", "advfirewall", "firewall", "delete", "rule", "name=OGK_Block_DoH_IPs"],
+            capture_output=True, text=True, timeout=5, check=False,
+        )
+        subprocess.run(
+            [
+                "netsh", "advfirewall", "firewall", "add", "rule",
+                "name=OGK_Block_DoH_IPs", "dir=out", "action=block",
+                "protocol=TCP", "remoteport=443", f"remoteip={_KNOWN_DOH_IPS}",
             ],
             capture_output=True, text=True, timeout=5, check=False,
         )
@@ -136,6 +169,10 @@ def unblock_dot_firewall() -> bool:
     try:
         r = subprocess.run(
             ["netsh", "advfirewall", "firewall", "delete", "rule", "name=OGK_Block_DoT_853"],
+            capture_output=True, text=True, timeout=5, check=False,
+        )
+        subprocess.run(
+            ["netsh", "advfirewall", "firewall", "delete", "rule", "name=OGK_Block_DoH_IPs"],
             capture_output=True, text=True, timeout=5, check=False,
         )
         return r.returncode == 0

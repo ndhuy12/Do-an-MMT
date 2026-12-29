@@ -24,10 +24,9 @@
       </div>
       <div>
         <h1 class="text-2xl font-bold text-slate-900 leading-tight tracking-tight">{{ child.name }}</h1>
-        <p class="text-xs text-slate-500 mt-0.5 font-medium">
-          Bộ quy tắc phiên bản {{ version }}
-          {% if not can_edit %} · <span class="text-amber-700">Tài khoản chỉ có quyền xem</span>{% endif %}
-        </p>
+        {% if not can_edit %}
+        <p class="text-xs text-amber-700 mt-0.5 font-medium">Chỉ xem</p>
+        {% endif %}
       </div>
     </div>
     <a href="/children/{{ child.id }}/audit" class="interactive-opt text-sm font-semibold px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-900 hover:text-white hover:border-slate-900 text-slate-700 shadow-sm">
@@ -70,11 +69,50 @@
       <input type="hidden" name="schedule" id="f-schedule">
       <input type="hidden" name="blocked_domains" id="f-domains">
       <input type="hidden" name="blocked_apps" id="f-apps">
+      <input type="hidden" name="allowed_apps" id="f-allowed-apps">
+      <input type="hidden" name="eye_break_field" value="1">
       <input type="hidden" name="tab" id="f-tab" value="tong-quan">
     </form>
 
     {# ================= TỔNG QUAN ================= #}
     <section data-panel="tong-quan" class="min-w-0">
+      {% if is_child_view %}
+      <div class="section-card panel-enter mb-5 border-brand-200 bg-gradient-to-br from-sky-50/90 via-white to-cyan-50/70">
+        <div class="section-card-body flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div class="shrink-0 w-14 h-14 rounded-2xl bg-brand-600 text-white grid place-items-center shadow-md" aria-hidden="true">
+            <svg viewBox="0 0 48 48" class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="24" cy="24" r="18"/>
+              <path d="M24 14v10l7 4"/>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h2 class="text-lg font-bold text-slate-900">Hôm nay em đã dùng gì</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Đã dùng <b>{{ today_min }} phút</b> / <b>{{ quota_today }} phút</b> · Đã chặn <b>{{ blocked.today_total }}</b> mục hôm nay · <b>{{ blocked.week_total }}</b> lượt trong 7 ngày.
+            </p>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <a href="#hoat-dong" class="interactive-opt text-xs font-semibold px-3 py-1.5 rounded-xl bg-brand-600 text-white hover:bg-brand-800">Xem biểu đồ</a>
+              <a href="/children/{{ child.id }}/audit" class="interactive-opt text-xs font-semibold px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-900 hover:text-white">Lịch sử thay đổi</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if paused_remaining_min > 0 %}
+      <div class="mb-5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-sm text-amber-950 font-medium">
+          Đang tạm nghỉ giám sát · còn khoảng <b>{{ paused_remaining_min }} phút</b>.
+        </div>
+        {% if can_edit %}
+        <button hx-post="/children/{{ child.id }}/command" hx-vals='{"type":"resume_monitoring"}' hx-target="#cmd-result"
+                class="interactive-opt px-3.5 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-900 text-white text-xs font-semibold">
+          Bật lại giám sát
+        </button>
+        {% endif %}
+      </div>
+      {% endif %}
+
       <div class="section-divider">
         <span class="section-divider-label">Trạng thái hôm nay</span>
         <span class="section-divider-bar"></span>
@@ -82,7 +120,7 @@
 
       {% set n_on = online.values() | select | list | length %}
       {% set today_pct = [100, (today_min * 100 // (quota_today or 1))]|min %}
-      <div class="grid gap-4 sm:grid-cols-3">
+      <div class="grid gap-4 sm:grid-cols-4">
         <div class="section-card p-5 flex flex-col justify-between">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Thiết bị của con</div>
           <div class="text-2xl font-bold text-slate-900 mt-2">
@@ -105,6 +143,14 @@
                  data-pct="{{ today_pct }}" style="width: {{ today_pct }}%"></div>
           </div>
         </div>
+
+        <div class="section-card p-5 flex flex-col justify-between">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Đã chặn · 7 ngày</div>
+          <div class="text-2xl font-bold text-rose-700 mt-2">{{ blocked.week_total }} lượt</div>
+          <div class="text-xs text-slate-500 mt-2">
+            Web: <b>{{ blocked.blocked_domains }}</b> · App: <b>{{ blocked.blocked_apps }}</b> · Hôm nay: <b>{{ blocked.today_total }}</b>
+          </div>
+        </div>
       </div>
 
       {% if can_edit %}
@@ -115,11 +161,10 @@
 
       <div class="section-card">
         <div class="section-card-head">
-          <h2 class="font-semibold text-slate-900 text-sm">Lệnh gửi trực tiếp tới thiết bị của con</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Thiết bị đang trực tuyến sẽ nhận lệnh ngay lập tức qua kết nối thời gian thực.</p>
+          <h2 class="font-semibold text-slate-900 text-sm">Lệnh gửi trực tiếp tới thiết bị</h2>
         </div>
         <div class="section-card-body">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
             <button hx-post="/children/{{ child.id }}/command" hx-vals='{"type":"lock"}' hx-target="#cmd-result"
                     class="interactive-opt rounded-xl bg-rose-600 hover:bg-rose-800 text-white py-3 px-3 text-sm font-semibold shadow-sm">
               Khóa máy ngay
@@ -136,25 +181,83 @@
                     class="interactive-opt rounded-xl bg-slate-800 hover:bg-slate-950 text-white py-3 px-3 text-sm font-semibold shadow-sm">
               + Thêm 30 phút
             </button>
+            <button hx-post="/children/{{ child.id }}/command" hx-vals='{"type":"pause_monitoring","minutes":120}' hx-target="#cmd-result"
+                    class="interactive-opt rounded-xl bg-amber-600 hover:bg-amber-800 text-white py-3 px-3 text-sm font-semibold shadow-sm">
+              Tạm nghỉ 2 giờ
+            </button>
+            <button hx-post="/children/{{ child.id }}/command" hx-vals='{"type":"resume_monitoring"}' hx-target="#cmd-result"
+                    class="interactive-opt rounded-xl border border-slate-300 bg-white hover:bg-slate-900 hover:text-white text-slate-700 py-3 px-3 text-sm font-semibold shadow-sm">
+              Bật lại giám sát
+            </button>
           </div>
           <div id="cmd-result" class="text-sm mt-3" aria-live="polite"></div>
         </div>
       </div>
       {% endif %}
 
-      {% if reqs %}
       <div class="section-divider">
-        <span class="section-divider-label warn">Yêu cầu xin thêm giờ ({{ reqs|length }})</span>
+        <span class="section-divider-label">Nhiệm vụ thưởng giờ</span>
         <span class="section-divider-bar"></span>
       </div>
 
-      <div class="section-card border-amber-300">
+      <div class="section-card">
+        <div class="section-card-head">
+          <h2 class="font-semibold text-slate-900 text-sm">Thưởng thêm giờ khi hoàn thành nhiệm vụ</h2>
+        </div>
+        <div class="section-card-body space-y-3">
+          {% if can_edit %}
+          <form method="post" action="/children/{{ child.id }}/tasks" class="flex flex-col sm:flex-row gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <input name="title" required maxlength="160" placeholder="Tên nhiệm vụ"
+                   class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-brand-600">
+            <select name="bonus_minutes" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white font-medium">
+              <option value="10">+10 phút</option>
+              <option value="15" selected>+15 phút</option>
+              <option value="30">+30 phút</option>
+              <option value="45">+45 phút</option>
+            </select>
+            <button class="interactive-opt bg-brand-600 hover:bg-brand-800 text-white rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap">+ Giao nhiệm vụ</button>
+          </form>
+          {% endif %}
+          <div class="divide-y divide-slate-100">
+            {% for t in tasks %}
+            <div class="row-hover flex flex-wrap items-center justify-between gap-2 py-2.5 px-3 -mx-3 text-sm">
+              <div>
+                <span class="font-medium text-slate-900">{{ t.title }}</span>
+                <span class="ml-1.5 text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded-full">+{{ t.bonus_minutes }} phút</span>
+                <span class="ml-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full
+                  {{ 'bg-emerald-50 text-emerald-700 border border-emerald-200' if t.status == 'approved' else 'bg-amber-50 text-amber-800 border border-amber-200' if t.status == 'submitted' else 'bg-rose-50 text-rose-700 border border-rose-200' if t.status == 'rejected' else 'bg-slate-100 text-slate-600 border border-slate-200' }}">
+                  {{ 'Đã thưởng' if t.status == 'approved' else 'Con báo đã xong' if t.status == 'submitted' else 'Chưa duyệt' if t.status == 'rejected' else 'Đang mở' }}
+                </span>
+              </div>
+              {% if can_edit and t.status in ('open', 'submitted') %}
+              <form method="post" action="/tasks/{{ t.id }}/decision" class="flex gap-1.5">
+                <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                <button name="decision" value="approve" class="interactive-opt bg-emerald-600 hover:bg-emerald-800 text-white px-3 py-1 rounded-lg text-xs font-semibold">Duyệt thưởng</button>
+                <button name="decision" value="reject" class="interactive-opt bg-white border border-slate-300 hover:bg-slate-900 hover:text-white text-slate-700 px-3 py-1 rounded-lg text-xs font-semibold">Hủy</button>
+              </form>
+              {% endif %}
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-400 py-1">Chưa có nhiệm vụ nào.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      {% if reqs %}
+      <div class="section-divider">
+        <span class="section-divider-label warn">Yêu cầu xin thêm giờ <span class="ml-1 inline-grid place-items-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-amber-500 text-white text-[10px] tracking-normal">{{ reqs|length }}</span></span>
+        <span class="section-divider-bar"></span>
+      </div>
+
+      <div class="section-card tone-warn border-amber-300">
         <div class="section-card-head bg-amber-50/90 border-b border-amber-200">
-          <h2 class="font-semibold text-amber-950 text-sm">{{ child.name }} đang gửi yêu cầu xin thêm thời gian</h2>
+          <h2 class="font-semibold text-amber-950 text-sm">{{ child.name }} xin thêm thời gian</h2>
         </div>
         <div class="section-card-body divide-y divide-slate-100 py-2">
           {% for r in reqs %}
-          <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+          <div class="row-hover flex flex-wrap items-center justify-between gap-3 py-3 px-3 -mx-3">
             <span class="text-sm text-slate-700">Muốn dùng thêm <b class="text-slate-900">{{ r.minutes }} phút</b>{% if r.reason %} — “{{ r.reason }}”{% endif %}</span>
             {% if can_edit %}
             <form method="post" action="/requests/{{ r.id }}/decision" class="flex gap-2">
@@ -176,11 +279,11 @@
 
       <div class="section-card">
         <div class="section-card-head">
-          <h2 class="font-semibold text-slate-900 text-sm">Cấu hình hiện tại cho {{ child.name }}</h2>
+          <h2 class="font-semibold text-slate-900 text-sm">Cấu hình hiện tại</h2>
         </div>
         <div class="section-card-body">
           <dl class="grid gap-4 sm:grid-cols-2 text-sm">
-            <div class="p-4 rounded-xl bg-slate-50/90 border border-slate-200/80">
+            <div class="tile p-4 rounded-xl bg-slate-50/90 border border-slate-200/80">
               <dt class="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">
                 <span>Khung giờ được phép</span>
                 <a href="#gio-dung" class="text-brand-700 hover:text-brand-900 normal-case font-semibold">Chỉnh sửa →</a>
@@ -188,7 +291,7 @@
               <dd><ul id="sum-schedule" class="space-y-1 text-slate-700">{% for l in schedule_lines %}<li>{{ l }}</li>{% endfor %}</ul></dd>
             </div>
 
-            <div class="p-4 rounded-xl bg-slate-50/90 border border-slate-200/80">
+            <div class="tile p-4 rounded-xl bg-slate-50/90 border border-slate-200/80">
               <dt class="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">
                 <span>Giới hạn mỗi ngày</span>
                 <a href="#gio-dung" class="text-brand-700 hover:text-brand-900 normal-case font-semibold">Chỉnh sửa →</a>
@@ -196,7 +299,7 @@
               <dd id="sum-quota" class="text-slate-800 font-medium">—</dd>
             </div>
 
-            <div class="p-4 rounded-xl bg-slate-50/90 border border-slate-200/80">
+            <div class="tile p-4 rounded-xl bg-slate-50/90 border border-slate-200/80">
               <dt class="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">
                 <span>Danh sách đang chặn</span>
                 <a href="#chan" class="text-brand-700 hover:text-brand-900 normal-case font-semibold">Xem chi tiết →</a>
@@ -204,7 +307,7 @@
               <dd id="sum-block" class="text-slate-800 font-medium">—</dd>
             </div>
 
-            <div class="p-4 rounded-xl bg-slate-50/90 border border-slate-200/80">
+            <div class="tile p-4 rounded-xl bg-slate-50/90 border border-slate-200/80">
               <dt class="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">
                 <span>Tìm kiếm an toàn</span>
                 <a href="#loai-noi-dung" class="text-brand-700 hover:text-brand-900 normal-case font-semibold">Chỉnh sửa →</a>
@@ -226,8 +329,7 @@
 
         <div class="section-card">
           <div class="section-card-head">
-            <h2 class="font-semibold text-slate-900 text-sm">Áp dụng nhanh một cấu hình lịch mẫu</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Chọn một mẫu phù hợp bên dưới, sau đó phụ huynh vẫn có thể điều chỉnh chi tiết từng ngày.</p>
+            <h2 class="font-semibold text-slate-900 text-sm">Lịch mẫu</h2>
           </div>
           <div class="section-card-body">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -263,7 +365,6 @@
         <div class="section-card">
           <div class="section-card-head">
             <h2 class="font-semibold text-slate-900 text-sm">Thiết lập khung giờ theo ngày</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Chọn các ngày cần áp dụng, nhập khoảng giờ rồi bấm “Áp dụng”. Giờ lẻ sẽ tự động làm tròn theo mốc 30 phút.</p>
           </div>
           <div class="section-card-body space-y-4">
             <div class="flex flex-wrap gap-2" id="day-chips">
@@ -280,12 +381,17 @@
               <button type="button" data-pick="0,1,2,3,4,5,6" class="interactive-opt px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-brand-100 hover:border-brand-500 hover:text-brand-900 text-xs font-semibold text-slate-700">Chọn cả tuần</button>
             </div>
             <div class="flex flex-wrap items-end gap-3 pt-2 border-t border-slate-100">
-              <label class="text-xs font-semibold uppercase tracking-wide text-slate-600">Từ giờ
-                <input type="time" id="t-from" value="17:00" step="1800" class="block mt-1 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:border-brand-600">
-              </label>
-              <label class="text-xs font-semibold uppercase tracking-wide text-slate-600">Đến giờ
-                <input type="time" id="t-to" value="21:00" step="1800" class="block mt-1 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:border-brand-600">
-              </label>
+              <div class="flex items-end gap-2">
+                <label class="text-xs font-semibold uppercase tracking-wide text-slate-600">Từ giờ
+                  <input type="time" id="t-from" value="17:00" step="1800" class="block mt-1 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:border-brand-600">
+                </label>
+                <label class="text-xs font-semibold uppercase tracking-wide text-slate-600">Đến giờ
+                  <input type="time" id="t-to" value="21:00" step="1800" class="block mt-1 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:border-brand-600">
+                </label>
+                <button type="button" id="t-clock" class="clock-btn" data-tip="Chọn trên đồng hồ" aria-label="Chọn khung giờ trên đồng hồ">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
+                </button>
+              </div>
               <div class="flex rounded-xl overflow-hidden border border-slate-300 text-sm bg-white">
                 <label class="px-3.5 py-2 cursor-pointer font-medium transition-colors hover:bg-emerald-50 has-[:checked]:bg-emerald-600 has-[:checked]:text-white">
                   <input type="radio" name="t-mode" value="1" checked class="hidden">Được phép dùng
@@ -297,6 +403,7 @@
               <button type="button" id="t-apply" class="interactive-opt bg-brand-600 hover:bg-brand-800 text-white rounded-xl px-5 py-2 text-sm font-semibold shadow-sm">
                 Áp dụng
               </button>
+              <p id="t-preview" class="w-full text-xs text-slate-500 -mt-1"></p>
             </div>
           </div>
         </div>
@@ -314,9 +421,9 @@
             <ul id="sched-lines" class="text-sm space-y-1.5 text-slate-700"></ul>
             <details class="mt-4 group border-t border-slate-100 pt-3">
               <summary class="cursor-pointer text-sm font-semibold text-brand-700 hover:text-brand-900 select-none">
-                Tinh chỉnh chi tiết từng ô 30 phút (bấm hoặc kéo chuột)
+                Tinh chỉnh chi tiết từng khung 30 phút
               </summary>
-              <p class="text-xs text-slate-500 my-2">Ô màu xanh = được phép dùng. Bấm vào tên ngày để bật/tắt cả cột.</p>
+              <p class="text-xs text-slate-500 my-2">Ô xanh là được phép dùng · Bấm tên thứ để chọn cả cột.</p>
               <div class="overflow-auto max-h-96 border border-slate-200 rounded-xl select-none" style="touch-action: none">
                 <table id="matrix" class="border-collapse text-xs w-full">
                   <thead class="sticky top-0 bg-slate-50 z-10 border-b border-slate-200">
@@ -341,8 +448,7 @@
 
         <div class="section-card">
           <div class="section-card-head">
-            <h2 class="font-semibold text-slate-900 text-sm">Hạn mức sử dụng tối đa trong ngày</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Dù đang trong khung giờ cho phép, con cũng chỉ sử dụng tối đa thời lượng này mỗi ngày.</p>
+            <h2 class="font-semibold text-slate-900 text-sm">Hạn mức tối đa mỗi ngày</h2>
           </div>
           <div class="section-card-body space-y-4">
             <div class="flex flex-wrap items-center gap-2">
@@ -366,7 +472,7 @@
 
             <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
               {% for d in days %}
-              <label class="text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+              <label class="tile text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
                 {{ d }}
                 <input type="number" name="quota" form="policy-form" min="0" max="1440" required
                        data-msg-required="Vui lòng nhập hạn mức phút cho {{ d }}."
@@ -376,7 +482,7 @@
               </label>
               {% endfor %}
             </div>
-            <p class="text-xs text-slate-400">Đơn vị tính: phút (0 đến 1440). Giá trị 1440 phút tương đương không giới hạn.</p>
+            <p class="text-xs text-slate-400">Đơn vị: phút · 1440 = không giới hạn</p>
           </div>
         </div>
 
@@ -390,19 +496,28 @@
             <label class="flex items-start justify-between gap-4 cursor-pointer">
               <span>
                 <span class="font-semibold text-slate-900 block">Tự động đóng ứng dụng khi hết giờ</span>
-                <span class="text-sm text-slate-500 mt-0.5 block">Khi con hết thời lượng, ngoài khung giờ cho phép hoặc mở ứng dụng bị chặn, hệ thống trên máy của con sẽ tự động đóng các ứng dụng đó thay vì chỉ nhắc nhở.</span>
+                <span class="text-sm text-slate-500 mt-0.5 block">Tự đóng ứng dụng khi hết hạn mức, ngoài khung giờ hoặc nằm trong danh sách chặn.</span>
               </span>
-              <input type="checkbox" name="auto_close" form="policy-form" id="auto-close" class="w-5 h-5 mt-0.5 accent-indigo-700 cursor-pointer shrink-0" {{ 'checked' if policy.get('auto_close', True) }}>
+              <input type="checkbox" name="auto_close" form="policy-form" id="auto-close" class="w-5 h-5 mt-0.5 accent-sky-600 cursor-pointer shrink-0" {{ 'checked' if policy.get('auto_close', True) }}>
             </label>
             <div class="pt-3 border-t border-slate-100">
               <label class="flex flex-wrap items-center gap-2 text-sm text-slate-700">
-                <span>Thông báo trước cho con</span>
+                <span>Báo trước</span>
                 <select name="warn_sec" form="policy-form" class="border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-medium bg-white focus:outline-none focus:border-brand-600">
                   {% for v, lab in [(0,'không báo trước, đóng ngay'),(30,'30 giây'),(60,'1 phút'),(120,'2 phút'),(300,'5 phút')] %}
                   <option value="{{ v }}" {{ 'selected' if policy.get('warn_sec', 60) == v }}>{{ lab }}</option>
                   {% endfor %}
                 </select>
-                <span>trước khi đóng ứng dụng, giúp con kịp thời lưu bài học.</span>
+                <span>trước khi đóng ứng dụng</span>
+              </label>
+            </div>
+            <div class="pt-3 border-t border-slate-100">
+              <label class="flex items-start justify-between gap-4 cursor-pointer">
+                <span>
+                  <span class="font-semibold text-slate-900 block">Nhắc nghỉ mắt 20-20-20</span>
+                  <span class="text-sm text-slate-500 mt-0.5 block">Nhắc nghỉ mắt 20 giây sau mỗi 20 phút sử dụng liên tục.</span>
+                </span>
+                <input type="checkbox" name="eye_break_20_20_20" form="policy-form" id="eye-break-toggle" class="w-5 h-5 mt-0.5 accent-sky-600 cursor-pointer shrink-0" {{ 'checked' if policy.get('eye_break_20_20_20', True) }}>
               </label>
             </div>
           </div>
@@ -421,10 +536,10 @@
         <div class="section-card">
           <div class="section-card-head flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="font-semibold text-slate-900 text-sm">Chính sách xử lý từng nhóm nội dung</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Chọn một chế độ cho mỗi nhóm: cho phép truy cập, tính vào hạn mức giờ dùng, hoặc chặn hoàn toàn.</p>
+              <h2 class="font-semibold text-slate-900 text-sm">Chính sách từng nhóm nội dung</h2>
             </div>
-            <div class="flex gap-1.5 text-xs">
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <button type="button" data-cat-preset="tieuhoc" class="interactive-opt px-3 py-1.5 rounded-xl border border-brand-300 bg-brand-50 hover:bg-brand-700 hover:text-white hover:border-brand-700 font-semibold text-brand-800">Trẻ 6–11 tuổi</button>
               <button type="button" data-cat-preset="thoang" class="interactive-opt px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-brand-700 hover:text-white hover:border-brand-700 font-semibold text-slate-700">Mức thoáng</button>
               <button type="button" data-cat-preset="canbang" class="interactive-opt px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-brand-700 hover:text-white hover:border-brand-700 font-semibold text-slate-700">Cân bằng</button>
               <button type="button" data-cat-preset="chat" class="interactive-opt px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-brand-700 hover:text-white hover:border-brand-700 font-semibold text-slate-700">Chặt chẽ</button>
@@ -440,7 +555,7 @@
           } %}
           <div class="divide-y divide-slate-100 px-5">
             {% for key in config.CATEGORIES %}
-            <div class="py-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="row-hover py-4 px-3 -mx-3 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div class="font-semibold text-slate-900 text-sm">{{ config.CATEGORY_LABELS[key] }}</div>
                 <div class="text-xs text-slate-500 mt-0.5">{{ cat_desc[key] }}</div>
@@ -458,16 +573,39 @@
         </div>
 
         <div class="section-divider">
+          <span class="section-divider-label">Ngân sách theo nhóm ứng dụng</span>
+          <span class="section-divider-bar"></span>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-head">
+            <h2 class="font-semibold text-slate-900 text-sm">Giới hạn riêng từng nhóm · phút mỗi ngày · 0 = không giới hạn</h2>
+          </div>
+          {% set budgets = policy.get('app_group_budgets', {'education': 0, 'entertainment': 60, 'social': 30, 'games': 45}) %}
+          <div class="section-card-body grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {% for gk, glabel in [('education','Giáo dục / Học tập'),('entertainment','Giải trí'),('social','Mạng xã hội'),('games','Trò chơi')] %}
+            <label class="tile text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              {{ glabel }}
+              <input type="number" name="budget_{{ gk }}" form="policy-form" min="0" max="1440"
+                     value="{{ budgets.get(gk, 0) }}"
+                     class="budget-input w-full mt-1.5 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-brand-600">
+              <span class="budget-hint block mt-1 text-[11px] font-normal text-slate-500">{{ 'Không giới hạn' if budgets.get(gk, 0) == 0 else (budgets.get(gk, 0) ~ ' phút/ngày') }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="section-divider">
           <span class="section-divider-label">Bộ lọc tìm kiếm an toàn</span>
           <span class="section-divider-bar"></span>
         </div>
 
         <label class="section-card p-5 flex items-center justify-between gap-4 cursor-pointer interactive-card">
           <span>
-            <span class="font-semibold text-slate-900 block">Bắt buộc Tìm kiếm an toàn (SafeSearch)</span>
-            <span class="text-sm text-slate-500 mt-0.5 block">Tự động duy trì bộ lọc nội dung an toàn trên Google, Bing, YouTube… ngay cả khi con cố gắng tắt thủ công.</span>
+            <span class="font-semibold text-slate-900 block">Luôn bật Tìm kiếm an toàn</span>
+            <span class="text-sm text-slate-500 mt-0.5 block">Giữ bộ lọc SafeSearch trên Google, Bing và YouTube.</span>
           </span>
-          <input type="checkbox" name="safesearch" form="policy-form" id="safe-toggle" class="w-5 h-5 accent-indigo-700 cursor-pointer shrink-0" {{ 'checked' if policy.safesearch }}>
+          <input type="checkbox" name="safesearch" form="policy-form" id="safe-toggle" class="w-5 h-5 accent-sky-600 cursor-pointer shrink-0" {{ 'checked' if policy.safesearch }}>
         </label>
       </fieldset>
     </section>
@@ -484,13 +622,12 @@
           <div class="section-card-head flex items-center justify-between gap-2">
             <div>
               <h2 class="font-semibold text-slate-900 text-sm">Danh sách trang web bị chặn</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Nhập hoặc dán địa chỉ rồi nhấn Enter (hỗ trợ dán nhiều tên miền cùng lúc). Chặn tên miền chính sẽ chặn cả tên miền phụ.</p>
             </div>
             <span id="dom-count" class="text-xs font-semibold text-brand-800 bg-brand-50 border border-brand-200 px-2.5 py-1 rounded-full whitespace-nowrap"></span>
           </div>
           <div class="section-card-body">
             <div class="flex gap-2">
-              <input id="dom-input" placeholder="Ví dụ: tiktok.com hoặc https://www.facebook.com/" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20" autocomplete="off">
+              <input id="dom-input" placeholder="Nhập hoặc dán tên miền, ví dụ: tiktok.com" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:border-brand-600" autocomplete="off">
               <button type="button" id="dom-add" class="interactive-opt bg-brand-600 hover:bg-brand-800 text-white rounded-xl px-5 text-sm font-semibold shadow-sm">Chặn</button>
             </div>
             <div class="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Gợi ý chặn nhanh</div>
@@ -502,7 +639,7 @@
         </div>
 
         <div class="section-divider">
-          <span class="section-divider-label">Chặn theo tệp ứng dụng (.exe)</span>
+          <span class="section-divider-label">Chặn theo tệp ứng dụng .exe</span>
           <span class="section-divider-bar"></span>
         </div>
 
@@ -510,23 +647,18 @@
           <div class="section-card-head flex items-center justify-between gap-2">
             <div>
               <h2 class="font-semibold text-slate-900 text-sm">Danh sách ứng dụng bị chặn</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Kéo thả tệp <b>.exe</b> vào khung bên dưới để ghi nhận mã băm SHA-256 — ngay cả khi con đổi tên tệp vẫn sẽ bị chặn.</p>
             </div>
             <span id="app-count" class="text-xs font-semibold text-brand-800 bg-brand-50 border border-brand-200 px-2.5 py-1 rounded-full whitespace-nowrap"></span>
           </div>
           <div class="section-card-body">
             <div id="drop" tabindex="0" class="interactive-card border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center cursor-pointer bg-slate-50/70">
               <div class="inline-flex items-center justify-center px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold tracking-wider uppercase text-brand-700 mb-2">Tệp .EXE · SHA-256</div>
-              <div class="font-semibold text-slate-800">Kéo thả tệp .exe vào khu vực này</div>
-              <div class="text-xs text-slate-500 mt-1">hoặc bấm để chọn từ máy tính (hỗ trợ chọn nhiều tệp)</div>
+              <div class="font-semibold text-slate-800">Kéo thả tệp .exe vào đây</div>
+              <div class="text-xs text-slate-500 mt-1">hoặc bấm để chọn tệp từ máy tính</div>
               <input type="file" id="app-file" accept=".exe,application/x-msdownload" multiple class="hidden">
             </div>
-            <details class="mt-2.5 text-xs text-slate-500">
-              <summary class="cursor-pointer font-medium hover:text-slate-700">Hướng dẫn tìm vị trí tệp .exe trên máy của con</summary>
-              <p class="mt-1.5 leading-relaxed bg-slate-50 border border-slate-200/80 rounded-xl p-3">Trên máy của con: chuột phải vào biểu tượng ứng dụng → chọn “Open file location” (Mở vị trí tệp) → chọn tệp có đuôi <b>.exe</b>. Không kéo biểu tượng lối tắt <b>.lnk</b> ngoài màn hình nền.</p>
-            </details>
             <div class="flex gap-2 mt-4">
-              <input id="app-input" placeholder="Hoặc nhập tên tệp thực thi, ví dụ: roblox.exe" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20" autocomplete="off">
+              <input id="app-input" placeholder="Nhập tên tệp thực thi, ví dụ: roblox.exe" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:border-brand-600" autocomplete="off">
               <button type="button" id="app-add" class="interactive-opt bg-brand-600 hover:bg-brand-800 text-white rounded-xl px-5 text-sm font-semibold shadow-sm">Chặn</button>
             </div>
             <div class="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Gợi ý chặn nhanh theo tên</div>
@@ -534,6 +666,27 @@
             <div class="mt-5 pt-4 border-t border-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-500">Mới thêm gần đây</div>
             <div id="app-chips" class="flex flex-wrap gap-2 mt-2 min-h-[2rem]"></div>
             <button type="button" id="app-all" class="hidden mt-3 text-sm font-semibold text-brand-700 hover:text-brand-900 underline underline-offset-4"></button>
+          </div>
+        </div>
+
+        <div class="section-divider">
+          <span class="section-divider-label">Ứng dụng luôn cho phép</span>
+          <span class="section-divider-bar"></span>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-head flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-semibold text-slate-900 text-sm">Danh sách ứng dụng ưu tiên</h2>
+            </div>
+            <span id="allow-app-count" class="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full whitespace-nowrap"></span>
+          </div>
+          <div class="section-card-body">
+            <div class="flex gap-2">
+              <input id="allow-app-input" placeholder="Ví dụ: winword.exe, scratch.exe, geogebra.exe" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:border-emerald-600" autocomplete="off">
+              <button type="button" id="allow-app-add" class="interactive-opt bg-emerald-600 hover:bg-emerald-800 text-white rounded-xl px-5 text-sm font-semibold shadow-sm">Cho phép</button>
+            </div>
+            <div id="allow-app-chips" class="flex flex-wrap gap-2 mt-3 min-h-[2rem]"></div>
           </div>
         </div>
       </fieldset>
@@ -552,7 +705,7 @@
         </div>
         <div class="section-card-body divide-y divide-slate-100 py-2">
           {% for d in devices %}
-          <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+          <div class="row-hover flex flex-wrap items-center justify-between gap-3 py-3.5 px-3 -mx-3">
             <div>
               <div class="flex items-center gap-2.5 font-semibold text-slate-900">
                 <span>{{ d.name or ('Thiết bị số ' ~ d.id) }}</span>
@@ -574,7 +727,7 @@
             {% endif %}
           </div>
           {% else %}
-          <p class="text-sm text-slate-500 py-4">Chưa có thiết bị nào được kết nối. Hãy tạo mã ghép đôi bên dưới rồi nhập vào phần mềm trên máy của con.</p>
+          <p class="text-sm text-slate-500 py-4">Chưa có thiết bị nào được kết nối.</p>
           {% endfor %}
         </div>
       </div>
@@ -587,8 +740,8 @@
 
       <div class="section-card">
         <div class="section-card-head">
-          <h2 class="font-semibold text-slate-900 text-sm">Kết nối một thiết bị mới</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Tạo mã ghép đôi 8 ký tự dùng một lần (hiệu lực {{ config.PAIRING_TTL // 60 }} phút) rồi nhập vào ứng dụng OGK trên máy của con.</p>
+          <h2 class="font-semibold text-slate-900 text-sm">Kết nối thiết bị mới</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Mã 8 ký tự dùng một lần, hiệu lực {{ config.PAIRING_TTL // 60 }} phút.</p>
         </div>
         <div class="section-card-body">
           <button hx-post="/children/{{ child.id }}/pairing" hx-target="#pair-result"
@@ -604,18 +757,21 @@
     {# ================= HOẠT ĐỘNG ================= #}
     <section data-panel="hoat-dong" class="hidden min-w-0">
       <div class="section-divider">
-        <span class="section-divider-label">Biểu đồ thời lượng 7 ngày gần đây</span>
+        <span class="section-divider-label">Biểu đồ thời lượng theo ngày &amp; theo tuần</span>
         <span class="section-divider-bar"></span>
       </div>
 
       <div class="section-card">
         <div class="section-card-head flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="font-semibold text-slate-900 text-sm">Thống kê sử dụng theo ngày</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Đơn vị hiển thị: phút mỗi ngày.</p>
+            <h2 class="font-semibold text-slate-900 text-sm">Thống kê 7 ngày gần nhất</h2>
           </div>
-          <div class="text-sm font-semibold text-brand-800 bg-brand-50 border border-brand-200 px-3 py-1 rounded-xl">
-            Tổng 7 ngày: <span data-count-hm="{{ week_minutes }}">{{ week_minutes // 60 }} giờ {{ week_minutes % 60 }} phút</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="text-sm font-semibold text-brand-800 bg-brand-50 border border-brand-200 px-3 py-1 rounded-xl">
+              Tổng 7 ngày: <span data-count-hm="{{ week_minutes }}">{{ week_minutes // 60 }} giờ {{ week_minutes % 60 }} phút</span>
+            </div>
+            <a href="/children/{{ child.id }}/report.csv" class="interactive-opt text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-900 hover:text-white text-slate-700">Xuất CSV</a>
+            <a href="/children/{{ child.id }}/report.pdf" class="interactive-opt text-xs font-semibold px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-800 text-white">Xuất PDF</a>
           </div>
         </div>
         <div class="section-card-body">
@@ -632,6 +788,62 @@
             </div>
             {% endfor %}
           </div>
+
+          <div class="mt-6 pt-5 border-t border-slate-100">
+            <div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-3">4 tuần gần nhất</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {% for w in weeks %}
+              <div class="tile p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="text-xs font-medium text-slate-500">{{ w.label }}</div>
+                <div class="text-base font-bold text-slate-900 mt-1">{{ w.minutes // 60 }}g {{ w.minutes % 60 }}p</div>
+                <div class="h-2 bg-slate-200 rounded-full mt-2 overflow-hidden">
+                  <div class="chart-bar-h h-full bg-brand-600 rounded-full" data-pct="{{ [w.pct, 4]|max if w.minutes > 0 else 0 }}" style="width: {{ [w.pct, 4]|max if w.minutes > 0 else 0 }}%"></div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-divider">
+        <span class="section-divider-label warn">Số lần bị chặn · 7 ngày</span>
+        <span class="section-divider-bar"></span>
+      </div>
+
+      <div class="section-card tone-warn">
+        <div class="section-card-body space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div class="tile p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+              <div class="text-xs font-semibold text-rose-700">Chặn trang web</div>
+              <div class="text-2xl font-bold text-rose-900 mt-1">{{ blocked.blocked_domains }}</div>
+            </div>
+            <div class="tile p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+              <div class="text-xs font-semibold text-amber-800">Chặn ứng dụng</div>
+              <div class="text-2xl font-bold text-amber-950 mt-1">{{ blocked.blocked_apps }}</div>
+            </div>
+            <div class="tile p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-semibold text-slate-600">Số lần khóa máy</div>
+              <div class="text-2xl font-bold text-slate-900 mt-1">{{ blocked.locks }}</div>
+            </div>
+            <div class="tile p-3.5 rounded-xl bg-sky-50 border border-sky-200">
+              <div class="text-xs font-semibold text-sky-700">Cảnh báo đồng hồ</div>
+              <div class="text-2xl font-bold text-sky-950 mt-1">{{ blocked.clock_tampers }}</div>
+            </div>
+          </div>
+          {% if blocked.recent %}
+          <div class="pt-2 border-t border-slate-100">
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Các lượt chặn gần đây</div>
+            <ul class="divide-y divide-slate-100 text-sm">
+              {% for b in blocked.recent %}
+              <li class="row-hover py-2 px-2 -mx-2 flex items-center justify-between gap-2">
+                <span class="truncate"><span class="text-xs font-semibold px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 mr-2">{{ b.label }}</span>{{ b.subject }}</span>
+                <span class="text-xs text-slate-400 whitespace-nowrap">{{ b.time }}</span>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
         </div>
       </div>
 
@@ -657,7 +869,7 @@
               </div>
             </div>
             {% else %}
-            <p class="text-sm text-slate-500 py-2">Chưa có dữ liệu. Khi con bắt đầu sử dụng thiết bị, danh sách sẽ hiển thị tại đây.</p>
+            <p class="text-sm text-slate-500 py-2">Chưa có dữ liệu.</p>
             {% endfor %}
           </div>
         </div>
@@ -674,13 +886,37 @@
                 <span class="text-slate-600 font-semibold whitespace-nowrap"><span data-count-num="{{ a.value }}">{{ a.value }}</span> lượt</span>
               </div>
               <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                <div class="chart-bar-h h-full bg-gradient-to-r from-sky-500 to-indigo-600 rounded-full" data-pct="{{ a.pct }}" style="width: {{ a.pct }}%"></div>
+                <div class="chart-bar-h h-full bg-gradient-to-r from-cyan-400 to-brand-600 rounded-full" data-pct="{{ a.pct }}" style="width: {{ a.pct }}%"></div>
               </div>
             </div>
             {% else %}
             <p class="text-sm text-slate-500 py-2">Chưa có dữ liệu truy cập tên miền.</p>
             {% endfor %}
           </div>
+        </div>
+      </div>
+
+      <div class="section-divider">
+        <span class="section-divider-label">Lịch sử yêu cầu xin thêm giờ của {{ child.name }}</span>
+        <span class="section-divider-bar"></span>
+      </div>
+
+      <div class="section-card">
+        <div class="section-card-body divide-y divide-slate-100 py-2">
+          {% for r in all_reqs %}
+          <div class="row-hover py-2.5 px-3 -mx-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div>
+              Xin thêm <b>{{ r.minutes }} phút</b>{% if r.reason %} — “{{ r.reason }}”{% endif %}
+              <span class="text-xs text-slate-400 ml-2">{{ r.created_at | localtime }}</span>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border
+              {{ 'bg-emerald-50 text-emerald-700 border-emerald-200' if r.status == 'approved' else 'bg-rose-50 text-rose-700 border-rose-200' if r.status == 'denied' else 'bg-amber-50 text-amber-800 border-amber-200' }}">
+              {{ 'Đã đồng ý' if r.status == 'approved' else 'Đã từ chối' if r.status == 'denied' else 'Đang chờ duyệt' }}
+            </span>
+          </div>
+          {% else %}
+          <p class="text-sm text-slate-500 py-3">Chưa có yêu cầu xin thêm giờ nào.</p>
+          {% endfor %}
         </div>
       </div>
     </section>
@@ -695,27 +931,27 @@
 
       <form method="post" action="/children/{{ child.id }}/viewer" id="viewer-form" class="section-card">
         <div class="section-card-head">
-          <h2 class="font-semibold text-slate-900 text-sm">Tạo tài khoản xem minh bạch cho {{ child.name }}</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Con đăng nhập bằng tài khoản này chỉ có quyền xem quy tắc và nhật ký thay đổi, không thể chỉnh sửa bất kỳ cài đặt nào.</p>
+          <h2 class="font-semibold text-slate-900 text-sm">Tạo tài khoản chỉ xem cho {{ child.name }}</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Chỉ xem quy tắc và nhật ký, không thể chỉnh sửa.</p>
         </div>
         <div class="section-card-body space-y-3">
           <input type="hidden" name="csrf_token" value="{{ csrf }}">
           <div>
-            <label for="v-email" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Địa chỉ email của con</label>
+            <label for="v-email" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Địa chỉ email</label>
             <input id="v-email" name="email" type="email" required
                    data-msg-required="Vui lòng nhập địa chỉ email cho tài khoản của con."
                    placeholder="con@email.com"
                    class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-brand-600">
           </div>
           <div>
-            <label for="v-pw" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Mật khẩu (tối thiểu 10 ký tự)</label>
+            <label for="v-pw" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Mật khẩu</label>
             <div class="relative">
               <input id="v-pw" name="password" type="password" required minlength="10"
                      data-kind="password" data-custom-managed="1"
                      data-msg-required="Vui lòng nhập mật khẩu cho tài khoản của con."
-                     placeholder="Nhập mật khẩu ít nhất 10 ký tự"
+                     placeholder="Ít nhất 10 ký tự"
                      class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 pr-16 text-sm bg-white focus:outline-none focus:border-brand-600">
-              <button type="button" id="v-pw-toggle" class="interactive-opt absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-brand-700 hover:bg-brand-50 rounded-lg px-2 py-1">Hiện</button>
+              <button type="button" id="v-pw-toggle" class="pw-toggle">Hiện</button>
             </div>
             <p id="v-pw-hint" class="text-xs mt-1 min-h-[1rem] text-slate-500"></p>
           </div>
@@ -726,16 +962,16 @@
       </form>
 
       <div class="section-divider">
-        <span class="section-divider-label danger">Vùng nguy hiểm · Xóa dữ liệu</span>
+        <span class="section-divider-label danger">Xóa dữ liệu</span>
         <span class="section-divider-bar"></span>
       </div>
 
-      <form method="post" action="/children/{{ child.id }}/wipe" class="section-card border-rose-200"
+      <form method="post" action="/children/{{ child.id }}/wipe" class="section-card tone-danger border-rose-200"
             data-msg="Xác nhận xóa toàn bộ dữ liệu hoạt động của {{ child.name }}? Thao tác này không thể hoàn tác."
             onsubmit="return confirm(this.dataset.msg)">
         <div class="section-card-head bg-rose-50/90 border-b border-rose-200">
-          <h2 class="font-semibold text-rose-900 text-sm">Xóa toàn bộ dữ liệu hoạt động của {{ child.name }}</h2>
-          <p class="text-xs text-rose-700/90 mt-0.5">Xóa lịch sử sử dụng trên máy chủ và gửi lệnh xóa bộ nhớ đệm cục bộ trên thiết bị của con. Bộ quy tắc vẫn được giữ nguyên.</p>
+          <h2 class="font-semibold text-rose-900 text-sm">Xóa dữ liệu hoạt động của {{ child.name }}</h2>
+          <p class="text-xs text-rose-700/90 mt-0.5">Xóa lịch sử sử dụng trên máy chủ và thiết bị của con. Quy tắc vẫn được giữ nguyên.</p>
         </div>
         <div class="section-card-body space-y-3">
           <input type="hidden" name="csrf_token" value="{{ csrf }}">
@@ -780,9 +1016,188 @@
   </div>
 </dialog>
 
+{# ---------- đồng hồ 24h chọn khung giờ ---------- #}
+<style>
+  .clock-btn {
+    position: relative;
+    width: 2.45rem;
+    height: 2.45rem;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 0.75rem;
+    border: 1px solid #cbd5e1;
+    background: #eff8ff;
+    color: #0c4fb0;
+    transition: transform 0.22s var(--ease-smooth), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease;
+  }
+  .clock-btn:hover:not(:disabled) {
+    transform: scale(1.1) rotate(-8deg);
+    background: #0b63d6;
+    border-color: #0b63d6;
+    color: #fff;
+    box-shadow: 0 10px 20px -10px rgba(11, 99, 214, 0.55);
+  }
+  .clock-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .clock-btn::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translate(-50%, 4px);
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    background: #0b132b;
+    padding: 4px 8px;
+    border-radius: 6px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .clock-btn:hover:not(:disabled)::after { opacity: 1; transform: translate(-50%, 0); }
+
+  .ck-seg-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.65rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #475569;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .ck-seg-btn:hover:not(.is-on) { color: #0f172a; }
+  .ck-seg-btn.is-on[data-m="1"] { background: linear-gradient(135deg, #0ea5e9 0%, #0b63d6 100%); color: #fff; box-shadow: 0 6px 14px -8px rgba(11, 99, 214, 0.65); }
+  .ck-seg-btn.is-on[data-m="0"] { background: #e11d48; color: #fff; box-shadow: 0 6px 14px -8px rgba(225, 29, 72, 0.65); }
+
+  #ck-svg { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .ck-hour { font-size: 10px; font-weight: 600; fill: #94a3b8; font-variant-numeric: tabular-nums; transition: fill 0.18s ease; pointer-events: none; }
+  .ck-hour.is-cardinal { font-size: 11.5px; font-weight: 700; fill: #64748b; }
+  .ck-hour.is-in { fill: #0b132b; font-weight: 700; }
+  .ck-hour.is-in-block { fill: #9f1239; font-weight: 700; }
+  #ck-arc-hit { cursor: grab; }
+  #ck-arc-hit.is-drag { cursor: grabbing; }
+  .ck-handle { cursor: grab; outline: none; }
+  .ck-handle circle { transition: r 0.18s var(--ease-smooth), stroke-width 0.18s ease; }
+  .ck-handle:hover circle, .ck-handle.is-drag circle { r: 17; }
+  .ck-handle:focus-visible circle { stroke-width: 4.5; }
+  .ck-handle.is-drag { cursor: grabbing; }
+  .ck-handle text { pointer-events: none; font-size: 9.5px; font-weight: 700; }
+
+  .ck-preset {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #334155;
+    transition: transform 0.2s var(--ease-smooth), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .ck-preset:hover { transform: translateY(-1px); border-color: #7cc6fb; background: #f0f8ff; }
+  .ck-preset.is-hot { border-color: #0ea5e9; background: #eff8ff; color: #0b132b; box-shadow: 0 6px 16px -10px rgba(14, 165, 233, 0.5); }
+  .ck-preset span { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; font-weight: 600; color: #64748b; }
+  .ck-preset.is-hot span { color: #0b63d6; }
+</style>
+
+<dialog id="clock-modal" class="rounded-3xl p-0 w-[94%] max-w-[420px] shadow-2xl border border-slate-200/90 bg-white overflow-hidden">
+  <div class="px-5 py-3.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-3">
+    <h3 class="font-semibold text-slate-900">Chọn khung giờ</h3>
+    <button type="button" id="ck-close" class="interactive-opt w-8 h-8 shrink-0 rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-900 text-xl leading-none grid place-items-center" aria-label="Đóng">×</button>
+  </div>
+
+  <div class="px-5 pt-4 pb-4 space-y-4">
+    <div class="flex gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/90">
+      <button type="button" class="ck-seg-btn" data-m="1">Được phép dùng</button>
+      <button type="button" class="ck-seg-btn" data-m="0">Không được dùng</button>
+    </div>
+
+    <div class="mx-auto" style="max-width: 306px">
+      <svg id="ck-svg" viewBox="0 0 320 320" class="w-full h-auto block" role="group" aria-label="Đồng hồ 24 giờ chọn khung giờ">
+        <defs>
+          <linearGradient id="ck-grad-allow" gradientUnits="userSpaceOnUse" x1="56" y1="56" x2="264" y2="264">
+            <stop offset="0%" stop-color="#06d6f0"/>
+            <stop offset="50%" stop-color="#0ea5e9"/>
+            <stop offset="100%" stop-color="#1d4ed8"/>
+          </linearGradient>
+          <linearGradient id="ck-grad-block" gradientUnits="userSpaceOnUse" x1="56" y1="56" x2="264" y2="264">
+            <stop offset="0%" stop-color="#fb7185"/>
+            <stop offset="100%" stop-color="#e11d48"/>
+          </linearGradient>
+          <filter id="ck-arc-glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0b63d6" flood-opacity="0.22"/>
+          </filter>
+          <filter id="ck-knob-shadow" x="-60%" y="-60%" width="220%" height="220%">
+            <feDropShadow dx="0" dy="2" stdDeviation="2.6" flood-color="#0f172a" flood-opacity="0.26"/>
+          </filter>
+        </defs>
+
+        {# Vành ngày/đêm dịu nhẹ quanh mặt đồng hồ 24h: nửa trên 18h-06h đêm, nửa dưới 06h-18h ngày #}
+        <path d="M 12 160 A 148 148 0 0 1 308 160" fill="none" stroke="#0ea5e9" stroke-width="3.5" stroke-opacity="0.35" stroke-linecap="round"/>
+        <path d="M 308 160 A 148 148 0 0 1 12 160" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-opacity="0.4" stroke-linecap="round"/>
+
+        <circle cx="160" cy="160" r="143" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+        <g id="ck-hours"></g>
+
+        {# Rãnh tròn chính 24h #}
+        <circle cx="160" cy="160" r="100" fill="none" stroke="#eef2f7" stroke-width="24"/>
+        <g id="ck-ticks"></g>
+
+        {# Biểu tượng trăng (0h) và mặt trời (12h) nhỏ gọn bên trong vòng trong #}
+        <g transform="translate(153, 73)" stroke="#0b63d6" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.7">
+          <path d="M11 8.5A5.5 5.5 0 1 1 5.5 3a4.3 4.3 0 0 0 5.5 5.5z"/>
+        </g>
+        <g transform="translate(153, 233)" stroke="#d97706" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.75">
+          <circle cx="7" cy="7" r="2.6"/>
+          <path d="M7 1.8v1.4M7 10.8v1.4M1.8 7h1.4M10.8 7h1.4M3.3 3.3l1 1M9.7 9.7l1 1M10.7 3.3l-1 1M4.3 9.7l-1 1"/>
+        </g>
+
+        {# Vùng bấm trên rãnh và cung giờ đang chọn #}
+        <circle id="ck-hit" cx="160" cy="160" r="100" fill="none" stroke="transparent" stroke-width="46" pointer-events="stroke" style="cursor: pointer"/>
+        <path id="ck-arc" fill="none" stroke-width="24" stroke-linecap="round" filter="url(#ck-arc-glow)" pointer-events="none"/>
+        <path id="ck-arc-hit" fill="none" stroke="transparent" stroke-width="30" stroke-linecap="round" pointer-events="stroke"/>
+
+        {# Hiển thị trực tiếp ở tâm đồng hồ #}
+        <text id="ck-t-range" x="160" y="150" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a" style="font-variant-numeric: tabular-nums"></text>
+        <rect id="ck-t-durbg" x="115" y="162" width="90" height="22" rx="11" fill="#eef2ff"/>
+        <text id="ck-t-dur" x="160" y="177" text-anchor="middle" font-size="11" font-weight="700" fill="#3730a3"></text>
+        <text id="ck-t-sub" x="160" y="202" text-anchor="middle" font-size="10.5" font-weight="500" fill="#64748b"></text>
+
+        {# Hai nút kéo Từ và Đến luôn hiện đồng thời trên mặt 24h #}
+        <g id="ck-h-s" class="ck-handle" tabindex="0" role="slider" aria-label="Giờ bắt đầu">
+          <circle r="14.5" fill="#fff" stroke-width="3" filter="url(#ck-knob-shadow)"/>
+          <text text-anchor="middle" dominant-baseline="central">Từ</text>
+        </g>
+        <g id="ck-h-e" class="ck-handle" tabindex="0" role="slider" aria-label="Giờ kết thúc">
+          <circle r="14.5" fill="#fff" stroke-width="3" filter="url(#ck-knob-shadow)"/>
+          <text text-anchor="middle" dominant-baseline="central">Đến</text>
+        </g>
+      </svg>
+    </div>
+
+    <div id="ck-presets" class="grid grid-cols-2 gap-2"></div>
+  </div>
+
+  <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50/90 flex items-center justify-between gap-2">
+    <span id="ck-status" class="inline-flex items-center gap-1.5 text-xs font-semibold"></span>
+    <span class="flex gap-2">
+      <button type="button" id="ck-cancel" class="interactive-opt px-3.5 py-2 rounded-xl text-sm font-medium border border-slate-300 bg-white hover:bg-slate-900 hover:text-white hover:border-slate-900 text-slate-700">Hủy</button>
+      <button type="button" id="ck-ok" class="interactive-opt px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-800 text-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">Xác nhận</button>
+    </span>
+  </div>
+</dialog>
+
 <script>
 (function () {
-  const INIT = {{ {"schedule": policy.schedule, "quota": policy.quota_min, "domains": policy.blocked_domains, "apps": policy.blocked_apps} | tojson }};
+  const INIT = {{ {"schedule": policy.schedule, "quota": policy.quota_min, "domains": policy.blocked_domains, "apps": policy.blocked_apps, "allowed_apps": policy.get("allowed_apps", [])} | tojson }};
   const EDIT = {{ 'true' if can_edit else 'false' }};
   const SAVED = {{ (saved or '')|tojson }};
   const DAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'];
@@ -790,7 +1205,8 @@
     sched: INIT.schedule.map(r => r.split('').map(Number)),
     quota: INIT.quota.slice(),
     domains: INIT.domains.slice(),
-    apps: INIT.apps.map(a => ({ name: a.name || '', sha256: a.sha256 || '' }))
+    apps: INIT.apps.map(a => ({ name: a.name || '', sha256: a.sha256 || '' })),
+    allowedApps: (INIT.allowed_apps || []).map(a => ({ name: a.name || '', sha256: a.sha256 || '' }))
   };
   const $ = id => document.getElementById(id);
   const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -936,12 +1352,12 @@
         vPw.setCustomValidity('Vui lòng nhập mật khẩu cho tài khoản của con.');
         vPwHint.textContent = '';
       } else if (len < 10) {
-        vPw.setCustomValidity('Mật khẩu quá ngắn — vui lòng nhập ít nhất 10 ký tự (hiện tại ' + len + ' ký tự).');
-        vPwHint.textContent = 'Cần thêm ' + (10 - len) + ' ký tự nữa (hiện tại ' + len + '/10 ký tự).';
+        vPw.setCustomValidity('Mật khẩu quá ngắn, cần ít nhất 10 ký tự, hiện mới có ' + len + '.');
+        vPwHint.textContent = 'Cần thêm ' + (10 - len) + ' ký tự nữa · ' + len + '/10';
         vPwHint.className = 'text-xs mt-1 min-h-[1rem] text-rose-600 font-medium';
       } else {
         vPw.setCustomValidity('');
-        vPwHint.textContent = 'Độ dài mật khẩu đạt yêu cầu (' + len + ' ký tự).';
+        vPwHint.textContent = 'Mật khẩu đủ dài · ' + len + ' ký tự';
         vPwHint.className = 'text-xs mt-1 min-h-[1rem] text-emerald-700 font-medium';
       }
     }
@@ -996,13 +1412,13 @@
     $('sched-lines').innerHTML = lines.map(l => '<li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-brand-600 shrink-0"></span><span>' + esc(l) + '</span></li>').join('');
     const q = S.quota, same = q.every(x => x === q[0]);
     $('sum-quota').textContent = same ? fmtMin(q[0]) + ' mỗi ngày'
-      : 'Ngày thường ' + fmtMin(q[0]) + ' · cuối tuần ' + fmtMin(q[5]) + ' (xem chi tiết tại mục Giờ dùng máy)';
+      : 'Ngày thường ' + fmtMin(q[0]) + ' · cuối tuần ' + fmtMin(q[5]);
     $('sum-block').textContent = S.domains.length + ' trang web · ' + S.apps.length + ' ứng dụng';
     $('sum-safe').textContent = $('safe-toggle').checked ? 'Đang bật' : 'Đang tắt';
     $$('.quota-hint').forEach((el, i) => el.textContent = '= ' + fmtMin(S.quota[i]));
   }
 
-  /* ---------------- lịch: ma trận + gõ giờ + mẫu ---------------- */
+  /* ---------------- lịch: ma trận + gõ giờ + đồng hồ 24h + mẫu ---------------- */
   const body = document.querySelector('#matrix tbody');
   for (let s = 0; s < 48; s++) {
     const tr = document.createElement('tr');
@@ -1025,9 +1441,12 @@
     body.addEventListener('pointerdown', e => {
       const td = e.target.closest('td[data-d]'); if (!td) return;
       painting = S.sched[td.dataset.d][td.dataset.s] ? 0 : 1; setCell(td); e.preventDefault();
+      if (td.hasPointerCapture && td.hasPointerCapture(e.pointerId)) td.releasePointerCapture(e.pointerId);
     });
     body.addEventListener('pointerover', e => { if (painting !== null) setCell(e.target.closest('td[data-d]')); });
-    window.addEventListener('pointerup', () => { if (painting !== null) { painting = null; markDirty(); } });
+    const stopPaint = () => { if (painting !== null) { painting = null; markDirty(); } };
+    window.addEventListener('pointerup', stopPaint);
+    window.addEventListener('pointercancel', stopPaint);
     $$('.day-head').forEach(h => h.addEventListener('click', () => {
       const d = +h.dataset.day, v = S.sched[d].every(x => x) ? 0 : 1;
       for (let s = 0; s < 48; s++) S.sched[d][s] = v;
@@ -1054,15 +1473,276 @@
       b.classList.toggle('text-slate-700', !on);
     });
   }
-  const toMin = t => { const [h, m] = (t || '0:0').split(':').map(Number); return h * 60 + m; };
+  const toMin = t => { const [h, m] = (t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+  const hm = m => m === 1440 ? '24:00' : String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const durText = m => { const h = Math.floor(m / 60), r = m % 60; return h && r ? h + ' giờ ' + r + ' phút' : h ? h + ' giờ' : r + ' phút'; };
+  const periodOf = m => {
+    const h = Math.floor((m % 1440) / 60);
+    return h < 5 ? 'Đêm' : h < 11 ? 'Sáng' : h < 14 ? 'Trưa' : h < 18 ? 'Chiều' : h < 22 ? 'Tối' : 'Đêm';
+  };
+  function readRange() {
+    const a = Math.min(47, Math.floor(toMin($('t-from').value) / 30));
+    const tm = toMin($('t-to').value);
+    const b = tm === 0 ? 48 : Math.min(48, Math.ceil(tm / 30));
+    return [a, b];
+  }
+  function updatePreview() {
+    const el = $('t-preview'); if (!el) return;
+    const [a, b] = readRange();
+    if (a === b) {
+      el.textContent = 'Giờ bắt đầu và kết thúc đang trùng nhau.';
+      el.className = 'w-full text-xs -mt-1 font-medium text-rose-600';
+      return;
+    }
+    const over = b < a, len = (over ? b + 48 - a : b - a) * 30;
+    el.textContent = slot(a) + ' – ' + (b === 48 ? '24:00' : slot(b)) + (over ? ' hôm sau' : '') + ' · ' + durText(len);
+    el.className = 'w-full text-xs -mt-1 text-slate-500';
+  }
+  ['t-from', 't-to'].forEach(id => $(id) && $(id).addEventListener('input', updatePreview));
+  updatePreview();
+
   $('t-apply') && $('t-apply').addEventListener('click', () => {
-    if (!picked.size) return toast('Vui lòng chọn ít nhất một ngày ở phía trên.', 'warn');
-    const a = Math.floor(toMin($('t-from').value) / 30), b = Math.min(48, Math.ceil(toMin($('t-to').value) / 30));
-    if (b <= a) return toast('Giờ kết thúc phải sau giờ bắt đầu.', 'warn');
+    if (!picked.size) return toast('Vui lòng chọn ít nhất một ngày.', 'warn');
+    const [a, b] = readRange();
+    if (a === b) return toast('Giờ bắt đầu và kết thúc đang trùng nhau.', 'warn');
     const v = document.querySelector('input[name=t-mode]:checked').value === '1' ? 1 : 0;
-    picked.forEach(d => { for (let s = a; s < b; s++) S.sched[d][s] = v; });
+    const segs = b > a ? [[a, b]] : [[a, 48], [0, b]];
+    picked.forEach(d => segs.forEach(([x, y]) => { for (let s = x; s < y; s++) S.sched[d][s] = v; }));
     paintAll(); markDirty();
-    toast('Đã đặt ' + (v ? 'khung giờ được phép dùng' : 'khung giờ không được dùng') + ' ' + slot(a) + '–' + (b === 48 ? '24:00' : slot(b)) + '. Vui lòng bấm “Lưu thay đổi”.', 'good');
+    toast('Đã đặt ' + (v ? 'được phép' : 'không được dùng') + ' ' + slot(a) + '–' + (b === 48 ? '24:00' : slot(b)) + (b < a ? ' hôm sau' : '') + '.', 'good');
+  });
+
+  /* ---------------- đồng hồ 24 giờ chọn khung giờ ---------------- */
+  const CK_PRESETS = [
+    { name: 'Buổi sáng', s: 420, e: 690 },
+    { name: 'Sau giờ học', s: 1020, e: 1260 },
+    { name: 'Cả ngày', s: 420, e: 1260 },
+    { name: 'Qua đêm', s: 1290, e: 390 }
+  ];
+  const CX = 160, R_TRACK = 100, R_HOUR = 128, SVGNS = 'http://www.w3.org/2000/svg';
+  const ck = { S: 1020, E: 1260, mode: 1, drag: null, dragSlot: 0, origS: 0, origLen: 0 };
+  const ckModal = $('clock-modal'), ckSvg = $('ck-svg'), hS = $('ck-h-s'), hE = $('ck-h-e'), ckArcHit = $('ck-arc-hit');
+
+  const ckPt = (r, m) => { const a = (m / 1440) * 2 * Math.PI; return [CX + r * Math.sin(a), CX - r * Math.cos(a)]; };
+  const normS = m => ((m % 1440) + 1440) % 1440;
+  function ckLen() {
+    if (ck.S === 0 && ck.E === 1440) return 1440;
+    if (ck.E % 1440 === ck.S) return 0;
+    return ck.E > ck.S ? ck.E - ck.S : ck.E + 1440 - ck.S;
+  }
+  function ckIn(t) {
+    const len = ckLen();
+    if (!len) return false;
+    if (len >= 1440) return true;
+    const e = ck.E % 1440;
+    return ck.E > ck.S ? (t >= ck.S && t < ck.E) : (t >= ck.S || t < e);
+  }
+  function ckArcPath(r, s, len) {
+    if (len <= 0) return '';
+    if (len >= 1440) {
+      const [x0, y0] = ckPt(r, 0), [x1, y1] = ckPt(r, 720);
+      return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + 'A' + r + ' ' + r + ' 0 1 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) +
+        'A' + r + ' ' + r + ' 0 1 1 ' + x0.toFixed(2) + ' ' + y0.toFixed(2);
+    }
+    const [x1, y1] = ckPt(r, s % 1440), [x2, y2] = ckPt(r, (s + len) % 1440);
+    return 'M' + x1.toFixed(2) + ' ' + y1.toFixed(2) + 'A' + r + ' ' + r + ' 0 ' + (len > 720 ? 1 : 0) + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2);
+  }
+  function svgEl(tag, attrs, parent) {
+    const n = document.createElementNS(SVGNS, tag);
+    Object.keys(attrs).forEach(k => n.setAttribute(k, attrs[k]));
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function initClockDial() {
+    const gH = $('ck-hours'), gT = $('ck-ticks');
+    if (gH.childNodes.length) return;
+    for (let h = 0; h < 24; h++) {
+      if (h % 3 === 0) {
+        const [hx, hy] = ckPt(R_HOUR, h * 60);
+        const cls = 'ck-hour' + (h % 6 === 0 ? ' is-cardinal' : '');
+        svgEl('text', { x: hx.toFixed(1), y: hy.toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'central', class: cls, 'data-m': h * 60 }, gH)
+          .textContent = String(h).padStart(2, '0');
+      }
+      const [ix, iy] = ckPt(h % 3 === 0 ? 83 : 85.5, h * 60);
+      const [ox, oy] = ckPt(88, h * 60);
+      svgEl('line', { x1: ix.toFixed(1), y1: iy.toFixed(1), x2: ox.toFixed(1), y2: oy.toFixed(1), stroke: h % 3 === 0 ? '#94a3b8' : '#cbd5e1', 'stroke-width': h % 3 === 0 ? 1.8 : 1.1, 'stroke-linecap': 'round' }, gT);
+      const [dx, dy] = ckPt(R_TRACK, h * 60 + 30);
+      svgEl('circle', { cx: dx.toFixed(1), cy: dy.toFixed(1), r: 1.2, fill: '#cbd5e1' }, gT);
+    }
+    $('ck-presets').innerHTML = CK_PRESETS.map((p, i) =>
+      '<button type="button" class="ck-preset" data-ckp="' + i + '">' + p.name + '<span>' + hm(p.s) + '–' + hm(p.e) + '</span></button>'
+    ).join('');
+  }
+
+  function placeHandle(g, m, stroke, txtColor) {
+    const [x, y] = ckPt(R_TRACK, m % 1440);
+    g.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
+    g.querySelector('circle').setAttribute('stroke', stroke);
+    g.querySelector('text').setAttribute('fill', txtColor);
+    g.setAttribute('aria-valuetext', hm(m));
+  }
+
+  function drawClock() {
+    const len = ckLen(), allow = ck.mode === 1, over = len > 0 && ck.E < ck.S;
+    const d = ckArcPath(R_TRACK, ck.S, len);
+    const arc = $('ck-arc');
+    arc.setAttribute('d', d);
+    arc.setAttribute('stroke', allow ? 'url(#ck-grad-allow)' : 'url(#ck-grad-block)');
+    ckArcHit.setAttribute('d', len > 0 && len < 1440 ? d : '');
+
+    placeHandle(hS, ck.S, allow ? '#0891b2' : '#f43f5e', allow ? '#0e7490' : '#9f1239');
+    placeHandle(hE, ck.E, allow ? '#0b63d6' : '#be123c', allow ? '#0b132b' : '#881337');
+
+    $('ck-t-range').textContent = hm(ck.S) + '\u2009–\u2009' + hm(ck.E);
+    const dur = $('ck-t-dur');
+    dur.textContent = len ? (over ? 'Qua đêm · ' : '') + durText(len) : 'Chưa có khoảng';
+    dur.setAttribute('fill', allow ? '#0c4fb0' : '#9f1239');
+    $('ck-t-durbg').setAttribute('fill', allow ? '#eff8ff' : '#ffe4e6');
+    try {
+      const w = Math.max(76, dur.getComputedTextLength() + 26);
+      $('ck-t-durbg').setAttribute('width', w.toFixed(1));
+      $('ck-t-durbg').setAttribute('x', (CX - w / 2).toFixed(1));
+    } catch (err) {}
+
+    $('ck-t-sub').textContent = !len ? '' : len >= 1440 ? 'Cả ngày 24 giờ' : periodOf(ck.S) + ' → ' + periodOf(ck.E === 1440 ? 0 : ck.E) + (over ? ' hôm sau' : '');
+
+    $$('#ck-hours .ck-hour').forEach(t => {
+      const inside = ckIn(+t.dataset.m);
+      t.classList.toggle('is-in', inside && allow);
+      t.classList.toggle('is-in-block', inside && !allow);
+    });
+    $$('.ck-seg-btn').forEach(b => b.classList.toggle('is-on', +b.dataset.m === ck.mode));
+    const hot = CK_PRESETS.findIndex(p => p.s === ck.S && p.e === ck.E);
+    $$('#ck-presets .ck-preset').forEach(b => b.classList.toggle('is-hot', +b.dataset.ckp === hot));
+
+    const st = $('ck-status');
+    st.innerHTML = '<span class="w-2 h-2 rounded-full ' + (allow ? 'bg-sky-500' : 'bg-rose-500') + '"></span><span>' + (allow ? 'Được phép dùng' : 'Không được dùng') + '</span>';
+    st.className = 'inline-flex items-center gap-1.5 text-xs font-semibold ' + (allow ? 'text-brand-700' : 'text-rose-700');
+    $('ck-ok').disabled = !len;
+  }
+
+  function pointerSlot(e) {
+    const rc = ckSvg.getBoundingClientRect();
+    const x = (e.clientX - rc.left) * 320 / rc.width - CX;
+    const y = (e.clientY - rc.top) * 320 / rc.height - CX;
+    let ang = Math.atan2(x, -y);
+    if (ang < 0) ang += 2 * Math.PI;
+    return Math.round((ang / (2 * Math.PI)) * 48) % 48;
+  }
+  function setHandleMin(which, m) {
+    if (which === 'S') {
+      const nextS = normS(m);
+      if (nextS === (ck.E % 1440) && !(nextS === 0 && ck.E === 1440 && ckLen() >= 1380)) return;
+      ck.S = nextS;
+    } else {
+      const nextE = normS(m) || 1440;
+      if (nextE % 1440 === ck.S && !(ck.S === 0 && nextE === 1440 && ckLen() >= 1380)) return;
+      ck.E = nextE;
+    }
+    drawClock();
+  }
+  function stopDrag() {
+    if (!ck.drag) return;
+    ck.drag = null;
+    hS.classList.remove('is-drag');
+    hE.classList.remove('is-drag');
+    ckArcHit.classList.remove('is-drag');
+  }
+
+  ckSvg.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.ck-handle');
+    if (h) {
+      const which = h === hS ? 'S' : 'E';
+      ck.drag = which;
+      h.classList.add('is-drag');
+      h.parentNode.appendChild(h);
+      try { ckSvg.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+      return;
+    }
+    if (e.target === ckArcHit) {
+      const len = ckLen();
+      if (len > 0 && len < 1440) {
+        ck.drag = 'M';
+        ck.dragSlot = pointerSlot(e);
+        ck.origS = ck.S;
+        ck.origLen = len;
+        ckArcHit.classList.add('is-drag');
+        try { ckSvg.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+      }
+      return;
+    }
+    if (e.target.id === 'ck-hit') {
+      const m = pointerSlot(e) * 30;
+      const dist = ref => { const d = normS(m - ref); return Math.min(d, 1440 - d); };
+      const which = dist(ck.S) <= dist(ck.E % 1440) ? 'S' : 'E';
+      setHandleMin(which, m);
+      ck.drag = which;
+      const targetH = which === 'S' ? hS : hE;
+      targetH.classList.add('is-drag');
+      targetH.parentNode.appendChild(targetH);
+      try { ckSvg.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    }
+  });
+  ckSvg.addEventListener('pointermove', e => {
+    if (!ck.drag) return;
+    const s = pointerSlot(e);
+    if (ck.drag === 'M') {
+      const delta = (s - ck.dragSlot) * 30;
+      ck.S = normS(ck.origS + delta);
+      const rawE = (ck.S + ck.origLen) % 1440;
+      ck.E = rawE === 0 ? 1440 : rawE;
+      drawClock();
+      return;
+    }
+    setHandleMin(ck.drag, s * 30);
+  });
+  ckSvg.addEventListener('pointerup', stopDrag);
+  ckSvg.addEventListener('pointercancel', stopDrag);
+  [[hS, 'S'], [hE, 'E']].forEach(([g, w]) => g.addEventListener('keydown', e => {
+    const step = { ArrowRight: 30, ArrowUp: 30, ArrowLeft: -30, ArrowDown: -30, PageUp: 60, PageDown: -60 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    setHandleMin(w, ck[w] + step);
+    g.focus();
+  }));
+
+  $$('.ck-seg-btn').forEach(b => b.addEventListener('click', () => { ck.mode = +b.dataset.m; drawClock(); }));
+  $('ck-presets').addEventListener('click', e => {
+    const b = e.target.closest('[data-ckp]');
+    if (!b) return;
+    const p = CK_PRESETS[+b.dataset.ckp];
+    ck.S = p.s; ck.E = p.e;
+    drawClock();
+  });
+
+  function openClock() {
+    initClockDial();
+    const [a, b] = readRange();
+    ck.S = a * 30;
+    ck.E = b === 48 ? 1440 : b * 30;
+    ck.mode = document.querySelector('input[name=t-mode]:checked').value === '1' ? 1 : 0;
+    ckModal.showModal();
+    drawClock();
+  }
+  $('t-clock') && $('t-clock').addEventListener('click', openClock);
+  $('ck-close').addEventListener('click', () => ckModal.close());
+  $('ck-cancel').addEventListener('click', () => ckModal.close());
+  ckModal.addEventListener('click', e => { if (e.target === ckModal) ckModal.close(); });
+  ckModal.addEventListener('close', stopDrag);
+  $('ck-ok').addEventListener('click', () => {
+    if (!ckLen()) return;
+    $('t-from').value = hm(ck.S);
+    $('t-to').value = ck.E === 1440 ? '00:00' : hm(ck.E);
+    const modeRadio = document.querySelector('input[name=t-mode][value="' + ck.mode + '"]');
+    if (modeRadio) modeRadio.checked = true;
+    ckModal.close();
+    updatePreview();
+    ['t-from', 't-to'].forEach(id => { const x = $(id); x.classList.remove('flash-fill'); void x.offsetWidth; x.classList.add('flash-fill'); });
+    toast('Đã chọn ' + hm(ck.S) + '–' + hm(ck.E) + '.', 'good');
   });
 
   const fill = (days, a, b) => { const row = Array(48).fill(0); for (let s = a; s < b; s++) row[s] = 1; days.forEach(d => S.sched[d] = row.slice()); };
@@ -1094,6 +1774,7 @@
 
   /* ---------------- loại nội dung ---------------- */
   const CATP = {
+    tieuhoc: { education: 'allow', entertainment: 'limit', social: 'block', games: 'limit', inappropriate: 'block', uncategorized: 'limit' },
     thoang: { education: 'allow', entertainment: 'allow', social: 'allow', games: 'limit', inappropriate: 'block', uncategorized: 'allow' },
     canbang: { education: 'allow', entertainment: 'limit', social: 'limit', games: 'limit', inappropriate: 'block', uncategorized: 'limit' },
     chat: { education: 'allow', entertainment: 'limit', social: 'block', games: 'block', inappropriate: 'block', uncategorized: 'limit' }
@@ -1107,8 +1788,15 @@
     markDirty();
   }));
   $$('.cat-radio').forEach(r => r.addEventListener('change', markDirty));
+  $$('.budget-input').forEach(el => el.addEventListener('input', () => {
+    const v = parseInt(el.value, 10) || 0;
+    const hint = el.parentElement && el.parentElement.querySelector('.budget-hint');
+    if (hint) hint.textContent = v <= 0 ? 'Không giới hạn' : (v + ' phút/ngày');
+    markDirty();
+  }));
   $('safe-toggle').addEventListener('change', markDirty);
   $('auto-close') && $('auto-close').addEventListener('change', markDirty);
+  $('eye-break-toggle') && $('eye-break-toggle').addEventListener('change', markDirty);
   const warnSel = document.querySelector('select[name=warn_sec]');
   warnSel && warnSel.addEventListener('change', markDirty);
 
@@ -1129,7 +1817,7 @@
 
     const al = S.apps.map((a, i) => [a, i]).reverse();
     $('app-chips').innerHTML = al.slice(0, PREVIEW).map(([a, i]) => chipHTML(
-      a.name || ('(không tên) ' + a.sha256.slice(0, 8)), i, 'app',
+      a.name || ('Không tên · ' + a.sha256.slice(0, 8)), i, 'app',
       a.sha256 ? ' <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-brand-100 text-brand-800" title="Đã ghi nhớ mã băm SHA-256: đổi tên tệp vẫn bị chặn">SHA-256</span>' : ''
     )).join('') || '<span class="text-sm text-slate-400">Chưa có ứng dụng nào trong danh sách chặn.</span>';
     $('app-count').textContent = S.apps.length ? 'Đang chặn ' + S.apps.length + ' ứng dụng' : '0 ứng dụng';
@@ -1141,10 +1829,14 @@
     $('app-suggest').innerHTML = APP_SUG.map(n => S.apps.some(a => a.name === n)
       ? '<span class="px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">Đã chặn · ' + n + '</span>'
       : '<button type="button" data-sug-app="' + n + '" class="interactive-opt px-3 py-1 rounded-xl border border-slate-300 bg-white hover:border-brand-600 hover:bg-brand-600 hover:text-white text-xs font-semibold text-slate-700">+ ' + n + '</button>').join('');
+    if ($('allow-app-chips')) {
+      $('allow-app-chips').innerHTML = S.allowedApps.map((a, i) => chipHTML(a.name, i, 'allow')).join('') || '<span class="text-sm text-slate-400">Chưa có ứng dụng ưu tiên nào.</span>';
+      $('allow-app-count').textContent = S.allowedApps.length + ' ứng dụng';
+    }
     refresh(); if (modalKind) renderModal();
   }
   document.addEventListener('click', e => {
-    const rm = e.target.closest('[data-rm]'); if (rm) { const [k, i] = rm.dataset.rm.split(':'); (k === 'dom' ? S.domains : S.apps).splice(+i, 1); markDirty(); renderLists(); return; }
+    const rm = e.target.closest('[data-rm]'); if (rm) { const [k, i] = rm.dataset.rm.split(':'); (k === 'dom' ? S.domains : k === 'allow' ? S.allowedApps : S.apps).splice(+i, 1); markDirty(); renderLists(); return; }
     const sd = e.target.closest('[data-sug-dom]'); if (sd) { addDomains(sd.dataset.sugDom); return; }
     const sa = e.target.closest('[data-sug-app]'); if (sa) { addAppName(sa.dataset.sugApp); }
   });
@@ -1176,6 +1868,19 @@
   }
   $('app-add').addEventListener('click', () => { addAppName($('app-input').value); $('app-input').value = ''; $('app-input').focus(); });
   $('app-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('app-add').click(); } });
+  function addAllowedApp(raw) {
+    (raw || '').split(/[\s,;]+/).filter(Boolean).forEach(part => {
+      let name = part.trim().toLowerCase();
+      if (!name) return;
+      if (!/\.[a-z0-9]{2,4}$/.test(name)) name += '.exe';
+      if (!S.allowedApps.some(a => a.name === name)) {
+        S.allowedApps.push({ name, sha256: '' });
+      }
+    });
+    markDirty(); renderLists();
+  }
+  $('allow-app-add') && $('allow-app-add').addEventListener('click', () => { addAllowedApp($('allow-app-input').value); $('allow-app-input').value = ''; });
+  $('allow-app-input') && $('allow-app-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('allow-app-add').click(); } });
 
   /* ---------------- kéo thả tệp .exe ---------------- */
   async function sha256Of(file) {
@@ -1194,8 +1899,8 @@
         toast('Đang phân tích mã băm của «' + f.name + '»…');
         const sha = await sha256Of(f);
         addAppName(nm, sha || '');
-        if (!sha) toast('Trình duyệt không hỗ trợ tính mã băm SHA-256 ở chế độ này (cần HTTPS). Chỉ chặn theo tên tệp.', 'warn');
-        else toast('Đã chặn «' + f.name + '». Dù con đổi tên tệp vẫn sẽ bị chặn.', 'good');
+        if (!sha) toast('Chỉ chặn theo tên tệp vì trình duyệt chưa ở chế độ HTTPS.', 'warn');
+        else toast('Đã chặn «' + f.name + '». Dù đổi tên tệp vẫn sẽ bị chặn.', 'good');
       } catch (err) {
         addAppName(nm);
         toast('Không thể đọc nội dung «' + f.name + '», hệ thống chỉ chặn theo tên tệp.', 'warn');
@@ -1219,7 +1924,7 @@
     const q = $('modal-search').value.trim().toLowerCase();
     const items = (modalKind === 'dom'
       ? S.domains.map((d, i) => [d, i, ''])
-      : S.apps.map((a, i) => [a.name || ('(không tên) ' + a.sha256.slice(0, 8)), i, a.sha256 ? '<span class="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-brand-100 text-brand-800">SHA-256</span>' : '']))
+      : S.apps.map((a, i) => [a.name || ('Không tên · ' + a.sha256.slice(0, 8)), i, a.sha256 ? '<span class="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-brand-100 text-brand-800">SHA-256</span>' : '']))
       .filter(x => x[0].toLowerCase().includes(q)).reverse();
     $('modal-list').innerHTML = items.map(([n, i, ex]) => '<li class="flex items-center justify-between py-2.5"><span>' + esc(n) + ex + '</span>' +
       (EDIT ? '<button type="button" data-rm="' + modalKind + ':' + i + '" class="text-rose-700 hover:text-rose-900 text-xs font-semibold underline">Bỏ chặn</button>' : '') + '</li>').join('') ||
@@ -1228,8 +1933,8 @@
   function openModal(kind) {
     modalKind = kind;
     $('modal-title').textContent = kind === 'dom'
-      ? 'Tất cả trang web đã chặn (' + S.domains.length + ')'
-      : 'Tất cả ứng dụng đã chặn (' + S.apps.length + ')';
+      ? 'Trang web đã chặn · ' + S.domains.length
+      : 'Ứng dụng đã chặn · ' + S.apps.length;
     $('modal-search').value = '';
     renderModal();
     modal.showModal();
@@ -1246,12 +1951,79 @@
     $('f-schedule').value = JSON.stringify(S.sched.map(r => r.join('')));
     $('f-domains').value = S.domains.join('\n');
     $('f-apps').value = S.apps.map(a => a.name + ',' + (a.sha256 || '')).join('\n');
+    if ($('f-allowed-apps')) $('f-allowed-apps').value = S.allowedApps.map(a => a.name + ',' + (a.sha256 || '')).join('\n');
     dirty = false;
   });
   $('discard') && $('discard').addEventListener('click', () => { dirty = false; location.reload(); });
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   paintAll(); syncQuotaInputs(); renderLists();
+
+  /* ---------------- tự động cập nhật khi có thiết bị ghép đôi, xin thêm giờ, hoạt động mới ---------------- */
+  (function () {
+    const STATE_URL = '/api/ui/children/{{ child.id }}/state';
+    const loadedAt = Date.now();
+    let base = null;
+    let pendingCore = false;
+    let pendingDevices = false;
+    let pendingActivity = false;
+
+    function isBusyEditing() {
+      if (dirty) return true;
+      if (modal && modal.open) return true;
+      if (ckModal && ckModal.open) return true;
+      const el = document.activeElement;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return true;
+      return false;
+    }
+
+    function currentTab() {
+      return (location.hash && location.hash.slice(1)) || ($('f-tab') ? $('f-tab').value : 'tong-quan');
+    }
+
+    async function pollChildState() {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const r = await fetch(STATE_URL, { credentials: 'same-origin', cache: 'no-store' });
+        if (!r.ok) return;
+        const data = await r.json();
+        if (!base) {
+          base = data;
+          return;
+        }
+        if (data.devices !== base.devices) pendingDevices = true;
+        if (data.core !== base.core) pendingCore = true;
+        if (data.activity !== base.activity) pendingActivity = true;
+
+        if (isBusyEditing()) return;
+
+        // Nếu đang hiển thị mã ghép đôi: chỉ tải lại ngay khi thiết bị ghép đôi / đổi trạng thái xong
+        const showingPairCode = !!$('pair-code');
+        if (showingPairCode) {
+          if (pendingDevices) {
+            location.reload();
+          }
+          return;
+        }
+
+        if (pendingCore) {
+          location.reload();
+          return;
+        }
+
+        // Hoạt động (top apps / top domains) cập nhật nền nhẹ nhàng khi đang xem tab Hoạt động hoặc Tổng quan
+        if (pendingActivity && (Date.now() - loadedAt) >= 10000) {
+          const tab = currentTab();
+          if (tab === 'hoat-dong' || tab === 'tong-quan') {
+            location.reload();
+          }
+        }
+      } catch (_) {}
+    }
+
+    pollChildState();
+    setInterval(pollChildState, 3000);
+  })();
 })();
 </script>
 {% endblock %}

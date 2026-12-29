@@ -1,0 +1,369 @@
+\documentclass[a4paper,12pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[T5]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{indentfirst}
+\usepackage{array}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\geometry{
+    a4paper,
+    left=25mm,
+    right=25mm,
+    top=20mm,
+    bottom=20mm
+}
+
+\setlength{\parindent}{1.27cm}
+\setlength{\parskip}{6pt}
+\setlength{\tabcolsep}{4pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\headheight}{15pt}
+\sloppy
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{PHỤ LỤC KỸ THUẬT HỆ THỐNG VÀ MẠNG}
+\rhead{\textit{OpenGuard Kids}}
+\rfoot{Trang \thepage}
+
+\begin{document}
+\pagenumbering{arabic}
+
+% ==============================================================================
+% TRANG BÌA PHỤ LỤC KỸ THUẬT M1 - M6
+% ==============================================================================
+\thispagestyle{empty}
+\begin{center}
+    \textbf{\large ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH} \\
+    \textbf{\large TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN} \\
+    \textbf{KHOA CÔNG NGHỆ THÔNG TIN}
+
+    \vspace{1.2cm}
+
+    \includegraphics[width=0.28\textwidth]{1.Logo chinh.png}
+
+    \vspace{1.2cm}
+
+    \textbf{\large PHỤ LỤC BÁO CÁO KỸ THUẬT HỆ THỐNG VÀ MẠNG}
+
+    \vspace{0.45cm}
+
+    \textbf{\LARGE OPENGUARD KIDS}
+
+    \vspace{0.3cm}
+
+    \textbf{\normalsize CÁC HẠNG MỤC KỸ THUẬT TRỌNG TÂM TỪ M1 ĐẾN M6}
+
+    \vspace{1.5cm}
+
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{|p{0.28\textwidth}|p{0.42\textwidth}|p{0.20\textwidth}|}
+        \hline
+        \textbf{Giảng viên hướng dẫn} & [Điền họ tên Giảng viên 1] \newline [Điền họ tên Giảng viên 2] & \\
+        \hline
+        \textbf{Nhóm thực hiện} & [Điền tên nhóm] & \\
+        \hline
+        \textbf{Thành viên} & [Họ và tên Thành viên 1] \newline [Họ và tên Thành viên 2] \newline [Họ và tên Thành viên 3] & [MSSV 1] \newline [MSSV 2] \newline [MSSV 3] \\
+        \hline
+        \textbf{Lớp} & [Điền mã lớp] & \\
+        \hline
+    \end{tabular}
+
+    \vspace{2.2cm}
+
+    \textbf{THÀNH PHỐ HỒ CHÍ MINH, 2026}
+\end{center}
+
+\newpage
+\tableofcontents
+\newpage
+\onehalfspacing
+
+% ==============================================================================
+% M1
+% ==============================================================================
+\section{M1 -- Sơ đồ luồng gói tin khi trẻ mở trang web bị chặn}
+
+\subsection{Đường đi đầy đủ của gói tin từ Trình duyệt đến Phản hồi DNS}
+Khi trẻ mở một trang web bị chặn như \texttt{facebook.com} hoặc \texttt{play.roblox.com}, gói tin đi qua năm bước liên tiếp như Hình 1:
+\begin{enumerate}
+    \item \textbf{Trình duyệt gọi phân giải tên miền hệ thống:} Vì DNS-over-HTTPS trên trình duyệt đã bị vô hiệu hóa qua Group Policy Registry và DNS Canary, trình duyệt gọi hàm \texttt{getaddrinfo()} xuống tầng hệ điều hành.
+    \item \textbf{Windows DNS Stub Resolver:} Dịch vụ \texttt{dnscache} kiểm tra bộ nhớ đệm cục bộ; nếu chưa có hoặc đã hết hạn TTL 10 giây, nó gửi gói truy vấn UDP chuẩn RFC 1035 tới \texttt{127.0.0.1:53} hoặc \texttt{[::1]:53} mà \texttt{OGK-DNSLock} đã khóa cứng.
+    \item \textbf{Tiếp nhận tại \texttt{LocalDNSProxy}:} Mô-đun trong \texttt{parent-app/ogk\_infra/dns\_proxy.py} phân tích 12 byte tiêu đề và phần Question, kiểm tra trạng thái \texttt{AntiStalkerwareWatchdog} cùng chế độ tạm nghỉ 2 giờ.
+    \item \textbf{Chuỗi kiểm tra lọc $O(k)$ theo bốn lớp ưu tiên:}
+    \begin{itemize}
+        \item \textit{Lớp 1 -- Chặn DoH:} Trả ngay \texttt{NXDOMAIN} với \texttt{RCODE=3} và \texttt{Flags=0x8183} cho các tên miền Canary như \texttt{use-application-dns.net}, \texttt{\_dns.resolver.arpa} và 21 điểm cuối DoH.
+        \item \textit{Lớp 2 -- Tra cứu \texttt{ReverseDomainTrie}:} Khớp bảng 217 tên miền, danh sách chặn tùy chỉnh, ma trận lịch tuần $7 \times 48$ và ngân sách nhóm ứng dụng. Nếu vi phạm, trả \texttt{0.0.0.0} với \texttt{TTL=10} giây cho bản ghi \texttt{A} và trả \texttt{NXDOMAIN} cho \texttt{AAAA} cùng \texttt{HTTPS}.
+        \item \textit{Lớp 3 -- Cưỡng chế SafeSearch:} Đối với Google, Bing, DuckDuckGo và YouTube, trả \texttt{CNAME} kèm \texttt{A} cho truy vấn \texttt{A}, trả \texttt{CNAME} cho truy vấn \texttt{CNAME} và trả \texttt{NODATA} cho \texttt{AAAA}, \texttt{HTTPS} và \texttt{SVCB}.
+        \item \textit{Lớp 4 -- Cho phép:} Chuyển tiếp gói UDP ra DNS ngược dòng \texttt{8.8.8.8:53} hoặc \texttt{1.1.1.1:53} và ghi sự kiện \texttt{domain\_query} đã rút gọn tên miền cấp hai.
+    \end{itemize}
+    \item \textbf{Phản hồi đồng thời tới Trình duyệt, Tray UI và Outbox:} Ngay trước khi gửi gói phản hồi về \texttt{dnscache}, hệ thống ghi sự kiện \texttt{blocked\_domain} vào SQLite Outbox kèm \texttt{idempotency\_key} và phát thông báo qua Named Pipe IPC mở khung giải thích lý do trên giao diện khay hệ thống.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{diagrams_png/03_dns_proxy_packet_flow.png}
+    \caption{Sơ đồ luồng xử lý gói tin DNS từ trình duyệt qua LocalDNSProxy}
+\end{figure}
+
+\subsection{Cấu trúc gói tin RFC 1035 và Kết quả bắt gói Wireshark}
+Bảng 1 trình bày bố cục từng trường byte trong gói phản hồi chặn chuẩn RFC 1035 do \texttt{dns\_proxy.py} đóng gói cho truy vấn \texttt{facebook.com}.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.22}
+    \caption{Cấu trúc byte gói phản hồi DNS chặn chuẩn RFC 1035}
+    \footnotesize
+    \begin{tabular}{|p{0.18\textwidth}|p{0.17\textwidth}|p{0.17\textwidth}|p{0.18\textwidth}|p{0.17\textwidth}|}
+        \hline
+        \textbf{Phần gói tin} & \textbf{Trường 1} & \textbf{Trường 2} & \textbf{Trường 3} & \textbf{Trường 4} \\
+        \hline
+        \textbf{Header 12 byte} & \texttt{TXID} 2B: \texttt{0x0002} & \texttt{Flags} 2B: \texttt{0x8180} & \texttt{QDCOUNT} 2B: \texttt{1} & \texttt{ANCOUNT} 2B: \texttt{1} \\
+        \hline
+        \textbf{Header và Question} & \texttt{NSCOUNT} 2B: \texttt{0} & \texttt{ARCOUNT} 2B: \texttt{0} & \texttt{QNAME}: \texttt{\textbackslash x08facebook} & \texttt{\textbackslash x03com\textbackslash x00} \\
+        \hline
+        \textbf{Question và Answer} & \texttt{QTYPE} 2B: \texttt{1} kiểu A & \texttt{QCLASS} 2B: \texttt{1} kiểu IN & \texttt{Name Ptr}: \texttt{0xC00C} & \texttt{TYPE: 1}, \texttt{CLASS: 1} \\
+        \hline
+        \textbf{Dữ liệu Answer} & \texttt{TTL} 4B: \texttt{0x0a}, 10 giây & \texttt{RDLENGTH} 2B: \texttt{4} & \textbf{\texttt{RDATA} 4B} & \textbf{\texttt{0.0.0.0}} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Hình 2 ghi lại kết quả bắt gói tin thực tế trên \texttt{Npcap Loopback Adapter} với bộ lọc \texttt{dns}, thể hiện rõ gói phản hồi \texttt{0x0002 A facebook.com A 0.0.0.0} có \texttt{Flags 0x8180}, \texttt{TTL 10} giây, thời gian xử lý \texttt{1,109 ms}, truy vấn \texttt{AAAA facebook.com} trả \texttt{No such name} và truy vấn \texttt{www.bing.com} bị cưỡng chế SafeSearch sang \texttt{CNAME strict.bing.com}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/wireshark_dns.png}
+    \caption{Kết quả bắt gói tin DNS chặn và SafeSearch thực tế trên Wireshark}
+\end{figure}
+
+% ==============================================================================
+% M2
+% ==============================================================================
+\section{M2 -- So sánh bốn phương án chặn website theo năm tiêu chí}
+
+Bảng 2 đánh giá bốn phương án lọc website phổ biến trên Windows theo đúng năm tiêu chí kỹ thuật của đề bài.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.2}
+    \caption{So sánh bốn phương án chặn website trên Windows theo năm tiêu chí}
+    \footnotesize
+    \begin{tabular}{|p{0.13\textwidth}|p{0.18\textwidth}|p{0.21\textwidth}|p{0.18\textwidth}|p{0.17\textwidth}|}
+        \hline
+        \textbf{Tiêu chí} &
+        \textbf{1. Tệp \texttt{hosts}} &
+        \textbf{2. DNS Proxy cục bộ -- Phương án chọn} &
+        \textbf{3. Proxy HTTP/HTTPS giải mã TLS} &
+        \textbf{4. Bộ lọc WFP tầng nhân} \\
+        \hline
+        \textbf{1. Độ chính xác} &
+        Thấp; chỉ khớp hostname tĩnh, không hỗ trợ wildcard tên miền con. &
+        \textbf{Cao}; cây \texttt{ReverseDomainTrie} $O(k)$ khớp miền gốc lẫn mọi miền con, hỗ trợ SafeSearch và 6 nhóm nội dung. &
+        Rất cao; lọc đến từng đường dẫn URL và nội dung HTML. &
+        Cao ở tầng IP, cổng và tiến trình; lọc tên miền cần đọc SNI và DNS ở tầng nhân. \\
+        \hline
+        \textbf{2. Khả năng chặn HTTPS} &
+        Có, chặn ở khâu phân giải tên miền trước khi bắt tay TLS. &
+        \textbf{Có hoàn toàn}, chặn trước khi tạo kết nối TCP, TLS hoặc QUIC mà không giải mã HTTPS. &
+        Có nhưng buộc cài Root CA giả để giải mã TLS, xâm phạm riêng tư và dễ hỏng HSTS. &
+        Có, chặn theo IP, cổng hoặc đọc TLS ClientHello SNI mà không giải mã nội dung. \\
+        \hline
+        \textbf{3. Chi phí hiện thực} &
+        Rất thấp, chỉ chỉnh tệp văn bản trong \texttt{System32\textbackslash drivers\textbackslash etc}. &
+        \textbf{Thấp đến trung bình}; thuần Python socket UDP RFC 1035 khoảng 400 dòng, dễ kiểm thử tự động. &
+        Cao; quản lý chứng chỉ động, HTTP/2, QUIC và dễ gây lỗi ứng dụng học trực tuyến. &
+        Rất cao; viết driver C/C++ WDK, cần chứng chỉ EV Code Signing của Microsoft và có rủi ro lỗi màn hình xanh. \\
+        \hline
+        \textbf{4. Khả năng bị vượt} &
+        Rất dễ vượt bằng DoH, đổi tên miền con hoặc dùng proxy. &
+        Trung bình; được gia cố bằng khóa DNS 5 giây, tắt DoH qua Policy, chặn Canary và tường lửa chặn DoT 853 cùng IP DoH 443. &
+        Trung bình; ứng dụng không theo proxy hệ thống hoặc dùng QUIC UDP/443 vẫn vượt qua. &
+        Rất khó vượt ở tầng mạng; chỉ vượt được khi có quyền quản trị viên hoặc vào Safe Mode. \\
+        \hline
+        \textbf{5. Ảnh hưởng hiệu năng} &
+        Thấp, nhưng tệp trên 10.000 dòng làm chậm dịch vụ \texttt{Dnscache}. &
+        \textbf{Rất thấp}; chỉ xử lý gói DNS khoảng 100 byte với độ trễ khoảng 1,1 ms, không chạm luồng dữ liệu video. &
+        Cao; toàn bộ băng thông video và tải tệp phải qua khâu giải mã rồi mã hóa lại. &
+        Rất thấp về độ trễ, nhưng lỗi ở tầng nhân ảnh hưởng ổn định toàn hệ điều hành. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Nhóm chọn \textbf{DNS Proxy cục bộ tại \texttt{127.0.0.1:53}} vì giữ trọn nguyên tắc quyền riêng tư khi không giải mã lưu lượng HTTPS cá nhân, chỉ cộng thêm khoảng 1,1 ms lúc phân giải tên miền mà không ảnh hưởng băng thông học trực tuyến, đồng thời đáp ứng đủ chặn wildcard, SafeSearch và đối phó DoH/DoT.
+
+% ==============================================================================
+% M3
+% ==============================================================================
+\section{M3 -- Phân tích chín kỹ thuật vượt rào}
+
+Bảng 3 tổng hợp 9 kỹ thuật vượt rào thực tế nhóm đã thử nghiệm cùng biện pháp đối phó đã triển khai và các giới hạn vật lý được ghi nhận rõ ràng.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.18}
+    \caption{Phân tích 9 kỹ thuật vượt rào, kết quả thử nghiệm và biện pháp đối phó}
+    \footnotesize
+    \begin{tabular}{|p{0.04\textwidth}|p{0.16\textwidth}|p{0.20\textwidth}|p{0.23\textwidth}|p{0.24\textwidth}|}
+        \hline
+        \textbf{\#} & \textbf{Kỹ thuật vượt rào} & \textbf{Cách trẻ thực hiện} & \textbf{Kết quả thử nghiệm thực tế} & \textbf{Đối phó đã triển khai hoặc giới hạn chấp nhận} \\
+        \hline
+        1 & \textbf{Đổi DNS thủ công} & Đổi IPv4/IPv6 DNS card mạng sang \texttt{8.8.8.8} hoặc \texttt{1.1.1.1}. & Tài khoản chuẩn bị Windows chặn chỉnh sửa. Khi thử đổi bằng quyền cao, \texttt{OGK-DNSLock} ép lại về \texttt{127.0.0.1} và \texttt{::1} sau tối đa 5 giây. & Vòng lặp \texttt{lock\_dns\_to\_localhost()} trong \texttt{dns\_lock.py} kết hợp tách tài khoản chuẩn cho trẻ. \\
+        \hline
+        2 & \textbf{DNS-over-HTTPS} & Bật Secure DNS trên Chrome, Edge, Brave hoặc Firefox qua cổng 443. & Trước khi chặn, trình duyệt lách qua \texttt{dns.google}. Sau khi bật ba lớp đối phó, trình duyệt tắt Secure DNS và 100\% truy vấn quay về \texttt{127.0.0.1:53}. & Trả \texttt{NXDOMAIN} cho Canary và 21 endpoint DoH, tắt DoH qua Group Policy Registry và chặn IP DoH bằng Windows Firewall. \\
+        \hline
+        3 & \textbf{DNS-over-TLS} & Cấu hình DNS mã hóa chuẩn RFC 7858 qua cổng TCP 853. & Kết nối ra cổng 853 bị Windows Firewall thả gói ngay lập tức, buộc quay về DNS hệ thống \texttt{127.0.0.1:53}. & Quy tắc tường lửa \texttt{OGK\_Block\_DoT\_853} trong \texttt{dns\_lock.py}. \\
+        \hline
+        4 & \textbf{VPN và Proxy công cộng} & Cài ứng dụng VPN như WARP, ProtonVPN hoặc tiện ích mở rộng VPN trên trình duyệt. & Ứng dụng VPN trong danh sách chặn bị \texttt{ProcessGuard} đóng ngay theo tên và SHA-256; tiện ích trình duyệt nối cổng 443 tới máy chủ lạ có thể vượt lọc DNS. & Chặn tên miền VPN phổ biến và tệp cài theo SHA-256; kiểm soát tiện ích trình duyệt sâu nằm ngoài phạm vi DNS Proxy. \\
+        \hline
+        5 & \textbf{Truy cập thẳng bằng địa chỉ IP} & Gõ trực tiếp địa chỉ IP như \texttt{https://157.240.x.x} bỏ qua DNS. & Các dịch vụ lớn báo lỗi TLS SNI khi vào bằng IP trần, nhưng máy chủ IP tĩnh đơn lẻ vẫn nối được. & Chấp nhận giới hạn ở tầng DNS vì chặn IP diện rộng gây chặn nhầm dịch vụ dùng chung CDN; chỉ chặn IP chọn lọc cho máy chủ DoH. \\
+        \hline
+        6 & \textbf{Đổi tên tệp \texttt{.exe}} & Sao chép tệp game hoặc \texttt{notepad.exe} sang tên khác như \texttt{bai\_tap\_toan.exe}. & \texttt{ProcessGuard} đối chiếu mã băm SHA-256 có bộ đệm, nhận diện chính xác 100\%, đóng tiến trình và hiện hộp thoại giải thích. & Đối chiếu SHA-256 tại \texttt{process\_guard.py} kèm công cụ kéo-thả tính SHA-256 trên Dashboard. \\
+        \hline
+        7 & \textbf{Đóng tiến trình Agent} & Mở Task Manager hoặc chạy \texttt{taskkill} để tắt \texttt{OGKAgent}. & Tài khoản chuẩn bị từ chối quyền. Khi thử tắt bằng quyền quản trị, Windows SCM tự bật lại sau 5 giây. & Dịch vụ Windows \texttt{LocalSystem} kết hợp SCM Recovery cấu hình trong \texttt{Setup-OGK.bat}. \\
+        \hline
+        8 & \textbf{Chỉnh lùi đồng hồ hoặc khởi động lại PC} & Lùi giờ Windows 3 giờ để kéo dài hạn mức hoặc reboot xóa bộ đếm. & Lùi 3 giờ: \texttt{TrustedClock} giữ nguyên hạn mức, ghi \texttt{clock\_tamper} và \texttt{clock.skew}. Reboot máy: \texttt{cache:daily\_usage} khôi phục đủ. & Dùng \texttt{time.monotonic()}, neo giờ máy chủ và lưu bộ đệm mã hóa AES-GCM mỗi 10 giây. \\
+        \hline
+        9 & \textbf{Safe Mode, Boot USB hoặc tài khoản khác} & Vào Safe Mode, khởi động Linux từ USB hoặc đăng nhập tài khoản quản trị khác. & Dịch vụ không chạy ngoài hệ điều hành chính; trên Dashboard thiết bị chuyển ngoại tuyến và thể hiện gián đoạn \texttt{last\_seen}. & Giới hạn vật lý vốn có của phần mềm tầng hệ điều hành; khuyến nghị đặt mật khẩu UEFI, khóa USB Boot và bật BitLocker. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+% ==============================================================================
+% M4
+% ==============================================================================
+\section{M4 -- Đo đạc hiệu năng hệ thống}
+
+\subsection{Phương pháp và Môi trường đo}
+Toàn bộ số liệu được đo tự động trên Windows 11 64-bit, Python 3.14, SQLite WAL và Uvicorn TLS 1.2+ chứng chỉ ECDSA P-256 bằng bộ đếm \texttt{time.perf\_counter()}:
+\begin{itemize}
+    \item \textbf{DNS Proxy với $n = 50$ mẫu:} Chạy \texttt{parent-app/scripts/benchmark\_dns\_m4.py} gửi 50 truy vấn UDP RFC 1035 thật cho ba kịch bản \texttt{dns\_block\_50}, \texttt{dns\_doh\_canary\_50} và \texttt{dns\_safesearch\_50}, xuất kết quả tại \texttt{parent-app/dns\_benchmark\_m4.csv}.
+    \item \textbf{Server và WebSocket với $n = 40$ mẫu:} Chạy \texttt{backend-server/ogk-server/scripts/benchmark\_m4.py} đo toàn trình qua HTTPS và WSS cho \texttt{ws\_command}, \texttt{policy\_apply} và \texttt{heartbeat\_api}, lưu tại \texttt{backend-server/ogk-server/benchmark\_results.csv}.
+    \item \textbf{Tài nguyên RAM và CPU:} Đọc chỉ số Working Set qua Win32 API \texttt{GetProcessMemoryInfo} lúc rảnh, lúc cao điểm 120 yêu cầu liên tiếp và lúc ổn định sau tải.
+\end{itemize}
+
+\subsection{Kết quả đo thực nghiệm}
+Về độ chính xác lọc DNS: bảng phân loại tĩnh gồm \textbf{217 tên miền} thuộc 6 nhóm; tỷ lệ chặn trên 50 tên miền kiểm thử kèm tên miền con đạt \textbf{50/50} tương đương 100,0\%; tỷ lệ dương tính giả trên 20 tên miền giáo dục đạt \textbf{0/20} tương đương 0,0\%. Bảng 4 và Bảng 5 tổng hợp các phân vị độ trễ đo được.
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.22}
+    \caption{Kết quả đo độ trễ DNS Proxy cục bộ chuẩn RFC 1035}
+    \footnotesize
+    \begin{tabular}{|p{0.31\textwidth}|p{0.04\textwidth}|p{0.09\textwidth}|p{0.09\textwidth}|p{0.09\textwidth}|p{0.10\textwidth}|p{0.11\textwidth}|}
+        \hline
+        \textbf{Kịch bản đo DNS Proxy} & \textbf{$n$} & \textbf{$p_{50}$ (ms)} & \textbf{$p_{95}$ (ms)} & \textbf{Max (ms)} & \textbf{Mean (ms)} & \textbf{Đánh giá} \\
+        \hline
+        \texttt{dns\_block\_50} -- Chặn 50 miền và miền con về \texttt{0.0.0.0} & 50 & \textbf{1,101} & \textbf{1,441} & 2,298 & 1,148 & Dưới 2 ms \\
+        \hline
+        \texttt{dns\_doh\_canary\_50} -- Chặn DoH Canary trả \texttt{NXDOMAIN} & 50 & \textbf{1,047} & \textbf{1,412} & 1,669 & 1,082 & Dưới 2 ms \\
+        \hline
+        \texttt{dns\_safesearch\_50} -- SafeSearch trả \texttt{CNAME} và \texttt{A} & 50 & \textbf{1,120} & \textbf{1,294} & 1,748 & 1,065 & Dưới 2 ms \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.22}
+    \caption{Kết quả đo độ trễ Server và Agent qua HTTPS TLS 1.2+ và WebSocket}
+    \footnotesize
+    \begin{tabular}{|p{0.25\textwidth}|p{0.04\textwidth}|p{0.08\textwidth}|p{0.08\textwidth}|p{0.08\textwidth}|p{0.09\textwidth}|p{0.12\textwidth}|p{0.08\textwidth}|}
+        \hline
+        \textbf{Phép đo toàn trình} & \textbf{$n$} & \textbf{$p_{50}$ (ms)} & \textbf{$p_{95}$ (ms)} & \textbf{Max (ms)} & \textbf{Mean (ms)} & \textbf{Ngưỡng đề bài} & \textbf{Kết quả} \\
+        \hline
+        \texttt{ws\_command} -- Đẩy lệnh khẩn và nhận ACK & 40 & \textbf{71,65} & \textbf{83,97} & 110,23 & 72,46 & Dưới 5.000 ms & \textbf{Đạt} \\
+        \hline
+        \texttt{policy\_apply} -- Lưu, đẩy WS, tải và kiểm HMAC & 40 & \textbf{120,19} & \textbf{148,31} & 158,21 & 123,33 & Dưới 60.000 ms & \textbf{Đạt} \\
+        \hline
+        \texttt{heartbeat\_api} -- Nhịp tim và ghi SQLite WAL & 40 & \textbf{65,08} & \textbf{75,59} & 80,44 & 64,71 & Chu kỳ 60 giây & \textbf{Đạt} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Về tài nguyên hệ thống: OGK-Server tiêu thụ \textbf{96,4 MB} RAM lúc rảnh, tăng lên cực đại \textbf{165,0 MB} khi chạy 120 yêu cầu đồng thời và ổn định về \textbf{104,0 MB} sau tải. Bộ kiểm soát tiến trình \texttt{ProcessGuard} giữ tải CPU nền dưới 1\% nhờ bộ đệm SHA-256 theo \texttt{(exe\_path, st\_mtime, st\_size)}. Toàn bộ \textbf{80/80 bài kiểm thử tự động} đạt 100\% như Hình 3.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/test_results.png}
+    \caption{Kết quả chạy bộ kiểm thử tự động hợp nhất đạt 80/80 bài kiểm thử}
+\end{figure}
+
+% ==============================================================================
+% M5
+% ==============================================================================
+\section{M5 -- Khả năng chịu lỗi trên ba kịch bản sự cố}
+
+Hình 4 mô tả máy trạng thái chuyển đổi \texttt{ONLINE}/\texttt{OFFLINE} của OGK-Agent và Bảng 6 tổng hợp kết quả trên ba kịch bản sự cố.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\textwidth]{diagrams_png/04b_state_offline_online_monotonic.png}
+    \caption{Máy trạng thái chịu lỗi ONLINE/OFFLINE và bảo vệ đồng hồ của OGK-Agent}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \singlespacing
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Đánh giá khả năng chịu lỗi trên ba kịch bản sự cố thực tế}
+    \footnotesize
+    \begin{tabular}{|p{0.18\textwidth}|p{0.24\textwidth}|p{0.34\textwidth}|p{0.14\textwidth}|}
+        \hline
+        \textbf{Kịch bản sự cố} & \textbf{Hành vi mong đợi} & \textbf{Hành vi thực tế đã hiện thực và kiểm chứng} & \textbf{Thời gian phục hồi} \\
+        \hline
+        \textbf{1. Mất mạng Internet hoặc LAN} &
+        Agent không văng lỗi, không đòi ghép đôi lại; duy trì chính sách đệm, tiếp tục đếm giờ và gom sự kiện; khi có mạng đồng bộ lô không cộng trùng. &
+        \texttt{SyncWorker} bắt lỗi mạng, giữ nguyên thông tin trong DPAPI và dùng backoff có jitter từ 5 đến 300 giây. Sự kiện lưu vào \texttt{event\_outbox} kèm \texttt{idempotency\_key} UUID; \texttt{ON CONFLICT DO NOTHING} bảo đảm không trùng lặp. &
+        \textbf{5--15 giây} sau khi có mạng \\
+        \hline
+        \textbf{2. Máy chủ ngừng hoặc khởi động lại} &
+        Không mất trạng thái ghép đôi; WebSocket tự nối lại; chính sách đệm tiếp tục hiệu lực với cơ chế Fail-Closed sau 7 ngày kèm cảnh báo. &
+        Vòng lặp \texttt{\_run\_ws\_loop} tự kết nối lại sau 5 giây; lỗi 5xx hay timeout không xóa token; refresh token cũ có cửa sổ ân hạn 10 phút khi tắt máy đúng lúc xoay token. &
+        \textbf{Tối đa 5 giây} cho kênh WebSocket \\
+        \hline
+        \textbf{3. Agent bị dừng đột ngột} &
+        Windows SCM tự khởi động lại dịch vụ; không mất thời lượng đã dùng trong ngày; cổng DNS 53 không xung đột. &
+        \texttt{Setup-OGK.bat} cấu hình \texttt{sc failure OGKAgent actions= restart/5000/...} và \texttt{failureflag 1}. Khi bật lại, \texttt{main\_service.py} khôi phục \texttt{cache:daily\_usage} và \texttt{cache:policy} từ SQLite mã hóa DPAPI. &
+        \textbf{5--7 giây} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+% ==============================================================================
+% M6
+% ==============================================================================
+\section{M6 -- Đồng bộ thời gian và Chống chỉnh đồng hồ}
+
+Mô-đun \texttt{TrustedClock} trong \texttt{child-agent/src/timekeeping/trusted\_clock.py} phối hợp cơ chế hai đồng hồ và hai ngưỡng cảnh báo:
+\begin{enumerate}
+    \item \textbf{Tích lũy thời lượng bằng đồng hồ đơn điệu:} Thời lượng giữa hai chu kỳ đo bằng $\Delta m = m_{\text{now}} - m_{\text{prev}}$ từ \texttt{time.monotonic()}, hoàn toàn không bị tác động bởi lệnh đổi giờ Windows \texttt{SetSystemTime} và chặn trên 10,0 giây để loại trừ thời gian máy ngủ.
+    \item \textbf{Neo thời gian tin cậy theo máy chủ:} Mỗi nhịp tim 60 giây, Agent gửi \texttt{agent\_ts}, \texttt{monotonic\_ms} và nhận mốc \texttt{server\_ts} từ máy chủ để tính thời gian chuẩn:
+    \begin{equation}
+        t_{\text{trusted}} = t_{\text{anchor,server}} + (m_{\text{now}} - m_{\text{anchor}})
+    \end{equation}
+    Nhờ đó ma trận lịch $7 \times 48$ và mốc đổi ngày luôn bám giờ chuẩn máy chủ ngay cả khi đồng hồ Windows bị chỉnh lùi 3 giờ.
+    \item \textbf{Hai lớp ngưỡng cảnh báo:}
+    \begin{itemize}
+        \item \textit{Phía Agent:} Khi chênh lệch $|\Delta t_{\text{wall}} - \Delta m| > 60$ giây, phát hiện ngay trong 1 giây, giữ nguyên hạn mức và ghi sự kiện \texttt{clock\_tamper}.
+        \item \textit{Phía Server:} Khi độ lệch $|t_{\text{agent}} - t_{\text{server}}| > 120$ giây, bật cờ \texttt{clock\_suspect = true} và ghi bản ghi \texttt{clock.skew} vào \texttt{audit\_log}.
+    \end{itemize}
+\end{enumerate}
+
+Cơ chế được kiểm chứng tự động qua hai bài kiểm thử \texttt{test\_clock\_rollback\_3\_hours\_does\_not\_increase\_quota} và \texttt{test\_heartbeat\_detects\_clock\_skew}.
+
+\end{document}

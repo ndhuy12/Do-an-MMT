@@ -63,3 +63,25 @@ def test_agent_side_verify_matches_server():
         verify_policy_response(resp, key.hex(), current_version=5)        # replay bản cũ
     with pytest.raises(ValueError):
         verify_policy_response({**resp, "signature": "0" * 64}, key.hex())
+
+
+def test_server_aes_gcm_roundtrip_and_tamper():
+    ct = S.encrypt_sensitive("JBSWY3DPEHPK3PXP", aad="totp:42")
+    assert ct != "JBSWY3DPEHPK3PXP"
+    assert S.decrypt_sensitive(ct, aad="totp:42") == "JBSWY3DPEHPK3PXP"
+    with pytest.raises(Exception):
+        S.decrypt_sensitive(ct, aad="totp:99")  # sai AAD
+    tampered = ct[:-1] + ("A" if ct[-1] != "A" else "B")
+    with pytest.raises(Exception):
+        S.decrypt_sensitive(tampered, aad="totp:42")
+
+
+def test_totp_rfc6238_generation_and_verification():
+    sec = S.generate_totp_secret()
+    ts = 1763600000.0
+    code = S.totp_code(sec, ts=ts)
+    assert len(code) == 6 and code.isdigit()
+    assert S.verify_totp(sec, code, ts=ts) is True
+    assert S.verify_totp(sec, code, ts=ts + 29) is True
+    assert S.verify_totp(sec, "000000", ts=ts) is False or code == "000000"
+    assert "otpauth://totp/" in S.totp_uri(sec, "parent@example.com")

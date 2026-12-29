@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf }}">
-  <title>{% block title %}OGK{% endblock %} · Quản lý giờ dùng máy của con</title>
+  <title>{% block title %}OGK{% endblock %} · OpenGuard Kids</title>
+  <link rel="icon" type="image/svg+xml" href="/static/ogk-logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -15,14 +16,16 @@
           fontFamily: { sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'] },
           colors: {
             brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              200: '#c7d2fe',
-              500: '#4f46e5',
-              600: '#4338ca',
-              700: '#3730a3',
-              800: '#312e81',
-              900: '#1e1b4b',
+              50: '#eff8ff',
+              100: '#dbeefe',
+              200: '#b8dffd',
+              300: '#7cc6fb',
+              400: '#38abf8',
+              500: '#0ea5e9',
+              600: '#0b63d6',
+              700: '#0c4fb0',
+              800: '#0f3a82',
+              900: '#0b132b',
             }
           }
         }
@@ -43,7 +46,7 @@
       el.className = 'toast-enter pointer-events-auto text-white text-sm font-medium rounded-xl border shadow-xl px-4 py-3 flex items-center gap-2.5 ' + (colors[tone] || 'bg-slate-900 border-slate-700');
       while (box.children.length >= 3) box.firstChild.remove();
       const dot = document.createElement('span');
-      dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (tone === 'good' ? 'bg-emerald-300' : tone === 'warn' ? 'bg-amber-300' : tone === 'bad' ? 'bg-rose-300' : 'bg-indigo-300');
+      dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (tone === 'good' ? 'bg-emerald-300' : tone === 'warn' ? 'bg-amber-300' : tone === 'bad' ? 'bg-rose-300' : 'bg-cyan-300');
       const text = document.createElement('span');
       text.textContent = msg;
       el.appendChild(dot);
@@ -85,7 +88,7 @@
       }
     };
 
-    /* Đồng nhất 100% thông báo kiểm tra biểu mẫu bằng tiếng Việt (thay thế hoàn toàn thông báo tiếng Anh mặc định của trình duyệt) */
+    /* Thông báo kiểm tra biểu mẫu bằng tiếng Việt thay cho thông báo tiếng Anh mặc định của trình duyệt */
     document.addEventListener('DOMContentLoaded', function () {
       function viValidationMessage(el) {
         const v = el.validity;
@@ -95,16 +98,16 @@
           return el.dataset.msgRequired || (isPw ? 'Vui lòng nhập mật khẩu.' : 'Vui lòng điền thông tin vào trường này.');
         }
         if (v.typeMismatch && el.type === 'email') {
-          return 'Địa chỉ email chưa đúng định dạng (ví dụ: phuhuynh@email.com).';
+          return 'Địa chỉ email chưa đúng định dạng, ví dụ: phuhuynh@email.com';
         }
         if (v.tooShort) {
           const cur = (el.value || '').length;
           return isPw
-            ? 'Mật khẩu quá ngắn — vui lòng nhập ít nhất ' + el.minLength + ' ký tự (hiện tại ' + cur + ' ký tự).'
-            : 'Nội dung quá ngắn — vui lòng nhập ít nhất ' + el.minLength + ' ký tự (hiện tại ' + cur + ' ký tự).';
+            ? 'Mật khẩu quá ngắn, cần ít nhất ' + el.minLength + ' ký tự, hiện mới có ' + cur + '.'
+            : 'Nội dung quá ngắn, cần ít nhất ' + el.minLength + ' ký tự, hiện mới có ' + cur + '.';
         }
         if (v.tooLong) {
-          return 'Nội dung quá dài — tối đa ' + el.maxLength + ' ký tự.';
+          return 'Nội dung quá dài, tối đa ' + el.maxLength + ' ký tự.';
         }
         if (v.rangeUnderflow) {
           return 'Giá trị phải lớn hơn hoặc bằng ' + el.min + '.';
@@ -173,7 +176,7 @@
       color: #334155;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-left: 3.5px solid #4338ca;
+      border-left: 3.5px solid #0ea5e9;
       padding: 0.3rem 0.75rem;
       border-radius: 0.5rem;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
@@ -196,24 +199,115 @@
 
     /* Khối nội dung rõ nét, tách bạch với nền */
     .section-card {
+      position: relative;
       background: #ffffff;
       border: 1px solid #d5deea;
       border-radius: 1rem;
       box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.08);
       overflow: hidden;
-      transition: border-color 0.24s var(--ease-smooth), box-shadow 0.24s var(--ease-smooth);
-    }
-    .section-card:hover {
-      border-color: #b8c7dc;
-      box-shadow: 0 8px 22px -10px rgba(15, 23, 42, 0.12);
+      transition: transform 0.3s var(--ease-smooth), border-color 0.24s ease, box-shadow 0.3s var(--ease-smooth), background-color 0.24s ease;
     }
     .section-card-head {
       background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
       border-bottom: 1px solid #e2e8f0;
       padding: 0.9rem 1.25rem;
+      transition: background 0.24s ease, border-color 0.24s ease;
+    }
+    .section-card-head h2 { transition: color 0.2s ease; }
+
+    /* Ô nhỏ và dòng bên trong thẻ */
+    .tile {
+      transition: transform 0.24s var(--ease-smooth), background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.24s var(--ease-smooth);
+    }
+    .row-hover {
+      border-radius: 0.75rem;
+      transition: transform 0.22s var(--ease-smooth), background-color 0.2s ease, box-shadow 0.22s ease;
+    }
+
+    /* Chỉ bật hiệu ứng nổi khi rê chuột trên desktop */
+    @media (hover: hover) and (pointer: fine) {
+      .section-card:hover {
+        transform: translateY(-3px) scale(1.008);
+        border-color: #7cc6fb;
+        box-shadow: 0 22px 40px -22px rgba(11, 99, 214, 0.34), 0 0 0 3px rgba(14, 165, 233, 0.1);
+        z-index: 2;
+      }
+      .section-card:hover > .section-card-head {
+        background: linear-gradient(180deg, #eff8ff 0%, #dbeefe 100%);
+        border-bottom-color: #b8dffd;
+      }
+      .section-card:hover > .section-card-head h2 { color: #0b132b; }
+
+      .section-card.tone-warn:hover {
+        border-color: #f59e0b;
+        box-shadow: 0 22px 40px -22px rgba(180, 83, 9, 0.4), 0 0 0 3px rgba(245, 158, 11, 0.1);
+      }
+      .section-card.tone-warn:hover > .section-card-head { background: #fef3c7; border-bottom-color: #fcd34d; }
+      .section-card.tone-warn:hover > .section-card-head h2 { color: #78350f; }
+
+      .section-card.tone-danger:hover {
+        border-color: #fb7185;
+        box-shadow: 0 22px 40px -22px rgba(190, 18, 60, 0.4), 0 0 0 3px rgba(244, 63, 94, 0.1);
+      }
+      .section-card.tone-danger:hover > .section-card-head { background: #ffe4e6; border-bottom-color: #fda4af; }
+      .section-card.tone-danger:hover > .section-card-head h2 { color: #881337; }
+
+      .tile:hover {
+        transform: scale(1.04);
+        background-color: #eff8ff;
+        border-color: #38abf8;
+        box-shadow: 0 12px 24px -14px rgba(11, 99, 214, 0.4);
+      }
+      .tile.tile-good:hover {
+        background-color: #d1fae5;
+        border-color: #34d399;
+        box-shadow: 0 12px 24px -14px rgba(5, 150, 105, 0.45);
+      }
+      .row-hover:hover {
+        background-color: #f0f8ff;
+        transform: scale(1.012);
+        box-shadow: inset 3px 0 0 #0ea5e9, 0 6px 16px -12px rgba(11, 99, 214, 0.32);
+      }
+    }
+
+    /* Ô nhập liệu sáng viền khi rê chuột hoặc đang gõ */
+    input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select {
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    input:not([type=checkbox]):not([type=radio]):focus, select:focus {
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22);
+    }
+    input:not([type=checkbox]):not([type=radio]):not(:disabled):hover, select:not(:disabled):hover {
+      border-color: #38abf8;
     }
     .section-card-body {
       padding: 1.25rem;
+    }
+
+    /* Nút Hiện/Ẩn mật khẩu: luôn nằm gọn trong khung nhập liệu, không nhảy vị trí khi rê chuột */
+    .pw-toggle {
+      position: absolute;
+      top: 0.375rem;
+      bottom: 0.375rem;
+      right: 0.375rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 0.65rem;
+      border-radius: 0.55rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #0c4fb0;
+      background: transparent;
+      user-select: none;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+    .pw-toggle:hover {
+      background-color: #eff8ff;
+      color: #0b132b;
+    }
+    .pw-toggle:active {
+      background-color: #dbeefe;
     }
 
     /* Hiệu ứng phóng nhẹ và đậm màu khi di chuột qua các mục chọn */
@@ -222,9 +316,9 @@
     }
     .interactive-card:hover {
       transform: scale(1.022) translateY(-2px);
-      border-color: #4338ca;
-      background-color: #f5f7ff;
-      box-shadow: 0 14px 28px -14px rgba(55, 48, 163, 0.28);
+      border-color: #0ea5e9;
+      background-color: #f0f8ff;
+      box-shadow: 0 14px 28px -14px rgba(11, 99, 214, 0.28);
     }
     .interactive-card:active {
       transform: scale(0.99);
@@ -248,10 +342,10 @@
     }
     .tab-link:hover:not(.tab-active) {
       transform: scale(1.035);
-      background-color: #dde5f4;
-      border-color: #a5b4fc;
-      color: #1e1b4b;
-      box-shadow: 0 6px 14px -8px rgba(49, 46, 129, 0.25);
+      background-color: #e0f2fe;
+      border-color: #7cc6fb;
+      color: #0b132b;
+      box-shadow: 0 6px 14px -8px rgba(11, 99, 214, 0.25);
     }
     @media (min-width: 1024px) {
       .tab-link:hover:not(.tab-active) {
@@ -259,14 +353,14 @@
       }
     }
     .tab-link.tab-active {
-      background: linear-gradient(135deg, #4338ca 0%, #312e81 100%);
-      border-color: #312e81;
+      background: linear-gradient(135deg, #0b63d6 0%, #0b132b 100%);
+      border-color: #0b132b;
       color: #ffffff;
-      box-shadow: 0 8px 18px -6px rgba(49, 46, 129, 0.42);
+      box-shadow: 0 8px 18px -6px rgba(11, 19, 43, 0.42);
       transform: scale(1.02);
     }
     .tab-link.tab-active .tab-dot {
-      background-color: #a5b4fc;
+      background-color: #22d3ee;
       transform: scale(1.25);
     }
     .tab-dot {
@@ -278,13 +372,13 @@
       flex-shrink: 0;
     }
     .tab-link:hover:not(.tab-active) .tab-dot {
-      background-color: #4338ca;
+      background-color: #0ea5e9;
       transform: scale(1.2);
     }
 
     /* Chuyển cảnh mượt giữa các tab */
     .panel-enter {
-      animation: panelReveal 0.3s var(--ease-smooth) both;
+      animation: panelReveal 0.3s var(--ease-smooth) backwards;
     }
     @keyframes panelReveal {
       from { opacity: 0; transform: translateY(10px); }
@@ -297,11 +391,11 @@
     }
     .chart-col:hover .chart-bar-v {
       transform: scaleX(1.06);
-      filter: brightness(0.9);
-      box-shadow: 0 8px 18px -6px rgba(67, 56, 202, 0.45);
+      filter: brightness(0.92);
+      box-shadow: 0 8px 18px -6px rgba(11, 99, 214, 0.45);
     }
     .chart-col:hover .chart-val {
-      color: #312e81;
+      color: #0b132b;
       font-weight: 700;
       transform: scale(1.1);
     }
@@ -354,20 +448,39 @@
       from { opacity: 0; transform: translate(-50%, 16px); }
       to { opacity: 1; transform: translate(-50%, 0); }
     }
+
+    /* Ô vừa được điền tự động sáng lên một nhịp */
+    .flash-fill { animation: flashFill 1.1s ease; }
+    @keyframes flashFill {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); }
+      30% { box-shadow: 0 0 0 5px rgba(14, 165, 233, 0.35); background-color: #eff8ff; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body class="text-slate-800 font-sans antialiased" hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
-  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.05)] sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 h-15 py-2.5 flex items-center justify-between gap-3">
+  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-[0_1px_3px_rgba(11,19,43,0.06)] sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
       <a href="/" class="interactive-opt inline-flex items-center gap-2.5 font-bold text-slate-900 hover:text-brand-700 rounded-xl px-2 py-1 -ml-2">
-        <span class="inline-grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 text-white text-xs font-bold tracking-wider shadow-sm">OGK</span>
+        <img src="/static/ogk-logo.svg" alt="OpenGuard Kids" class="w-9 h-9 rounded-xl shadow-sm shrink-0">
         <span class="leading-tight">
-          <span class="block text-[15px] font-bold tracking-tight">Quản lý giờ dùng máy của con</span>
+          <span class="block text-[15px] font-bold tracking-tight text-slate-900">OpenGuard Kids</span>
         </span>
       </a>
       {% if user %}
-      <form method="post" action="/logout" class="flex items-center gap-3 text-sm">
+      <form method="post" action="/logout" class="flex items-center gap-2.5 text-sm">
         <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        {% if user.role in ('parent', 'admin') %}
+        <a href="/account/2fa" class="interactive-opt hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border {{ 'border-emerald-200 bg-emerald-50 text-emerald-800' if user.totp_enabled else 'border-slate-200 bg-slate-50 text-slate-600' }} text-xs font-semibold">
+          <span>{{ '2FA: Đang bật' if user.totp_enabled else 'Bảo mật 2FA' }}</span>
+        </a>
+        {% endif %}
         <span class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-xs font-medium">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
           {{ user.email }}

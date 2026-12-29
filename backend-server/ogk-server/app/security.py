@@ -5,9 +5,13 @@ import hashlib
 import hmac
 import json
 import secrets
+import struct
 import threading
 import time
 from collections import defaultdict, deque
+from urllib.parse import quote
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .config import ACCESS_TOKEN_TTL, MASTER_KEY, PAIRING_LEN
 
@@ -140,3 +144,60 @@ class RateLimiter:
 
 login_limiter = RateLimiter(limit=10, window_sec=60)
 enroll_limiter = RateLimiter(limit=10, window_sec=60)
+
+
+# ---------------------------------------------------------------- mã hóa trường nhạy cảm AES-256-GCM (F5)
+_DB_AES_KEY = _derive(b"db-aes-gcm-v1")  # 32 bytes dẫn xuất từ MASTER_KEY (biến môi trường / file 0600)
+_AESGCM = AESGCM(_DB_AES_KEY)
+
+
+def encrypt_sensitive(plaintext: str, aad: str = "") -> str:
+    """Mã hóa trường nhạy cảm bằng AES-256-GCM (nonce 96-bit ngẫu nhiên + auth tag 128-bit)."""
+    nonce = secrets.token_bytes(12)
+    ct = _AESGCM.encrypt(nonce, plaintext.encode("utf-8"), aad.encode("utf-8") if aad else None)
+    return b64e(nonce + ct)
+
+
+def decrypt_sensitive(token: str, aad: str = "") -> str:
+    """Giải mã trường nhạy cảm AES-256-GCM; ném lỗi nếu bị sửa đổi."""
+    raw = b64d(token)
+    if len(raw) < 28:
+        raise ValueError("Bản mã AES-GCM không hợp lệ")
+    nonce, ct = raw[:12], raw[12:]
+    return _AESGCM.decrypt(nonce, ct, aad.encode("utf-8") if aad else None).decode("utf-8")
+
+
+# ---------------------------------------------------------------- TOTP hai yếu tố RFC 6238 (F5 - Điểm cộng)
+def generate_totp_secret() -> str:
+    """Sinh bí mật TOTP 160-bit dạng Base32 (tương thích Google Authenticator / Authy)."""
+    return base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
+
+
+def totp_code(secret_b32: str, ts: float | None = None, step: int = 30, digits: int = 6) -> str:
+    padded = secret_b32.strip().upper().replace(" ", "")
+    padded += "=" * (-len(padded) % 8)
+    key = base64.b32decode(padded, casefold=True)
+    counter = int((time.time() if ts is None else ts) // step)
+    digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    code_int = (struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF) % (10 ** digits)
+    return str(code_int).zfill(digits)
+
+
+def verify_totp(secret_b32: str, code: str, window: int = 1, ts: float | None = None) -> bool:
+    cleaned = "".join(ch for ch in str(code or "") if ch.isdigit())
+    if len(cleaned) != 6:
+        return False
+    now = time.time() if ts is None else ts
+    for delta in range(-window, window + 1):
+        try:
+            if hmac.compare_digest(totp_code(secret_b32, ts=now + delta * 30), cleaned):
+                return True
+        except Exception:
+            return False
+    return False
+
+
+def totp_uri(secret_b32: str, email: str, issuer: str = "OpenGuard Kids") -> str:
+    label = quote(f"{issuer}:{email}")
+    return f"otpauth://totp/{label}?secret={secret_b32}&issuer={quote(issuer)}&algorithm=SHA1&digits=6&period=30"
